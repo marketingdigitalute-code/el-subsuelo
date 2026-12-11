@@ -452,22 +452,17 @@ function tiempoReal(){let primera=true;
 function puerta(html){let p=$('#puerta');if(!p){p=document.createElement('div');p.id='puerta';document.body.appendChild(p)}
   p.innerHTML=`<div class="card"><div class="marca"><i>EL</i><b>Subsuelo</b></div>${html}</div>`;$('#app').hidden=true;return p}
 function login(modo='entrar',msg='',ok=false){
-  const reg=modo==='crear',c=(id,l,t)=>`<label class="fld w12" for="${id}"><span>${l}</span><input id="${id}" type="${t}" autocomplete="${t==='password'?(reg?'new-password':'current-password'):t==='email'?'email':'name'}"></label>`;
-  const p=puerta(`<h3>${reg?'Crear cuenta':'Ingresar'}</h3><form id="lgF" class="form" novalidate>${reg?c('lgN','Nombre y apellido','text'):''}${c('lgE','Correo electrónico','email')}${c('lgC','Contraseña'+(reg?' (mínimo 8 caracteres)':''),'password')}
-    <p class="${ok?'ok':'err'}" id="lgM" style="grid-column:span 12">${esc(msg)}</p><div style="grid-column:span 12"><button class="btn pri block" type="submit">${reg?'Crear cuenta':'Ingresar'}</button></div></form>
-    <p class="sub">${reg?'¿Ya tienes cuenta? <button type="button" class="lnk" data-lg="entrar">Ingresar</button>':'¿Primera vez? <button type="button" class="lnk" data-lg="crear">Crear cuenta</button> · <button type="button" class="lnk" data-lg="olvido">Olvidé mi contraseña</button>'}</p>`);
-  const aqui=location.origin+location.pathname,E=t=>{$('#lgM',p).className='err';$('#lgM',p).textContent=t};
-  p.onclick=async e=>{const b=e.target.closest('[data-lg]');if(!b)return;
-    if(b.dataset.lg==='olvido'){const em=$('#lgE',p).value.trim();if(!em){E('Escribe tu correo y vuelve a presionar “Olvidé mi contraseña”.');return}
-      const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:aqui});if(r.error)E(msgE(r.error));else login('entrar','Te enviamos un correo para restablecer la contraseña.',true)}
-    else login(b.dataset.lg)};
-  $('#lgF',p).onsubmit=async e=>{e.preventDefault();const em=$('#lgE',p).value.trim(),cl=$('#lgC',p).value,no=reg?$('#lgN',p).value.trim():'',btn=$('button[type=submit]',p);
-    if(!em||!cl||(reg&&!no)){E('Completa todos los campos.');return}if(reg&&cl.length<8){E('La contraseña debe tener al menos 8 caracteres.');return}
+  const c=(id,l,t,ac)=>`<label class="fld w12" for="${id}"><span>${l}</span><input id="${id}" type="${t}" autocomplete="${ac}" autocapitalize="none" spellcheck="false"></label>`;
+  const p=puerta(`<h3>Ingresar</h3><form id="lgF" class="form" novalidate>${c('lgE','Usuario','text','username')}${c('lgC','Contraseña','password','current-password')}
+    <p class="${ok?'ok':'err'}" id="lgM" style="grid-column:span 12">${esc(msg)}</p><div style="grid-column:span 12"><button class="btn pri block" type="submit">Ingresar</button></div></form>
+    <p class="sub">¿No tienes acceso o olvidaste tu clave? Pídesela al administrador.</p>`);
+  const E=t=>{$('#lgM',p).className='err';$('#lgM',p).textContent=t};
+  $('#lgF',p).onsubmit=async e=>{e.preventDefault();let em=$('#lgE',p).value.trim().toLowerCase(),cl=$('#lgC',p).value,btn=$('button[type=submit]',p);
+    if(!em||!cl){E('Escribe tu usuario y contraseña.');return}
+    if(!em.includes('@'))em=em+'@subsuelo.app';
     btn.disabled=true;
-    if(reg){const r=await sb.auth.signUp({email:em,password:cl,options:{data:{nombre:no},emailRedirectTo:aqui}});
-      if(r.error){btn.disabled=false;E(msgE(r.error))}else if(r.data.session)location.reload();else login('entrar','Cuenta creada. Revisa tu correo para confirmarla y luego ingresa.',true)}
-    else{const r=await sb.auth.signInWithPassword({email:em,password:cl});
-      if(r.error){btn.disabled=false;E(/Invalid login/i.test(r.error.message)?'Correo o contraseña incorrectos.':/not confirmed/i.test(r.error.message)?'Confirma tu correo antes de ingresar.':msgE(r.error))}else location.reload()}};
+    const r=await sb.auth.signInWithPassword({email:em,password:cl});
+    if(r.error){btn.disabled=false;E(/Invalid login/i.test(r.error.message)?'Usuario o contraseña incorrectos.':/not confirmed/i.test(r.error.message)?'Esta cuenta aún no está confirmada. Avisa al administrador.':msgE(r.error))}else location.reload()};
 }
 async function arrancar(user){
   let yo;try{yo=chk(await sb.from('perfiles').select('*').eq('id',user.id).maybeSingle())}
