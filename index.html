@@ -165,8 +165,8 @@ const ic=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I={home:ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'),mas:ic('<path d="M12 5v14M5 12h14"/>'),caja:ic('<path d="M3 8l9-5 9 5-9 5-9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>'),graf:ic('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),camion:ic('<path d="M2 7h11v9H2zM13 10h4l4 3v3h-8z"/><circle cx="6.5" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>'),tienda:ic('<path d="M4 10v10h16V10"/><path d="M2 10l2-6h16l2 6c0 1.5-1.5 2.5-3.3 2.5S15.3 11.5 15.3 10c0 1.5-1.5 2.5-3.3 2.5S8.7 11.5 8.7 10c0 1.5-1.5 2.5-3.4 2.5S2 11.5 2 10z"/>'),pin:ic('<path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'),alerta:ic('<path d="M12 4l9.500 16h-19z"/><path d="M12 10v4.500M12 17.500v.5"/>'),libro:ic('<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>'),reloj:ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>')};
 I.check=ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>');I.llave=ic('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>');
 const PROV=['Azuay','Bolívar','Cañar','Carchi','Chimborazo','Cotopaxi','El Oro','Esmeraldas','Galápagos','Guayas','Imbabura','Loja','Los Ríos','Manabí','Morona Santiago','Napo','Orellana','Pastaza','Pichincha','Santa Elena','Santo Domingo de los Tsáchilas','Sucumbíos','Tungurahua','Zamora Chinchipe'];
-const QUITO=3,LUGAR='Editorial UTE';
-const TIPOS={retiro:{t:'Retiro',l:'Retiro en '+LUGAR,pre:'RET',ico:I.tienda,d:'Sin costo'},quito:{t:'Quito',l:'Envío a Quito',pre:'UIO',ico:I.camion,d:usd(QUITO)+' fijo'},provincia:{t:'Provincia',l:'Envío a provincia',pre:'PRV',ico:I.camion,d:'Valor variable'}};
+const QUITO=3,FUERA=7,LUGAR='Editorial UTE';
+const TIPOS={retiro:{t:'Retiro',l:'Retiro en '+LUGAR,pre:'RET',ico:I.tienda,d:'Sin costo'},quito:{t:'Quito',l:'Envío a Quito',pre:'UIO',ico:I.camion,d:usd(QUITO)+' fijo'},provincia:{t:'Provincia',l:'Envío a provincia',pre:'PRV',ico:I.camion,d:usd(FUERA)+' fijo'}};
 const pasos=p=>p.tipo==='retiro'?[['ingresado','Pedido ingresado','Ingresado'],['aceptado','Aceptado por la librería','Aceptado'],['listo','Listo para retiro','Listo'],['retirado','Retirado en '+LUGAR,'Retirado']]:[['ingresado','Pedido ingresado','Ingresado'],['aceptado','Aceptado por la librería','Aceptado'],['enviado','Enviado por Servientrega','Enviado']];
 const fin=p=>p.estado==='enviado'||p.estado==='retirado';
 const estTxt=p=>p.estado==='cancelado'?['Cancelado','mut']:[pasos(p).find(x=>x[0]===p.estado)[1],fin(p)?'ok':'amb'];
@@ -215,13 +215,13 @@ function vInicio(){
 
 /* ---------- INGRESAR / CORREGIR PEDIDO ---------- */
 const fld=(id,l,o={})=>{const v=o.fix??D[id]??'';return`<label class="fld ${o.c||''}" for="${id}"><span>${l}${o.req?' <i>*</i>':''}</span>${o.area?`<textarea id="${id}" data-d rows="2" placeholder="${esc(o.ph||'')}">${esc(v)}</textarea>`:o.sel?`<select id="${id}" data-d><option value="">Selecciona</option>${o.sel.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input id="${id}" ${o.fix?'readonly':'data-d'} type="${o.t||'text'}" value="${esc(v)}" placeholder="${esc(o.ph||'')}"${o.t==='number'?` min="${o.min??0}" step="${o.step||'any'}" inputmode="decimal"`:''}>`}</label>`};
-const costo=()=>D.tipo==='retiro'?0:D.tipo==='quito'?QUITO:Math.max(0,+D.valorEnvio||0);
+const costo=()=>D.tipo==='retiro'?0:D.tipo==='quito'?QUITO:FUERA;
 function bloqueEntrega(){
   if(D.tipo==='retiro')return`<p class="sub">La librería entrega el pedido solo a esta persona, verificando su cédula.</p><label class="chk"><input type="checkbox" id="mismo" ${D.mismo?'checked':''}><span>Retira el mismo comprador</span></label>
   <div class="form">${D.mismo?'':fld('retira','Nombre de quien retira',{req:1,c:'w8',ph:'Como consta en la cédula'})}${fld('retiraCed','Cédula de quien retira',{req:1,c:'w4'})}</div>`;
   const q=D.tipo==='quito',ag=D.modo==='agencia';
   const lugar=q?fld('provincia','Ciudad',{fix:'Quito, Pichincha',c:'w4'}):fld('provincia','Provincia',{req:1,sel:PROV,c:'w4'})+fld('ciudad','Ciudad',{req:1,c:'w4'});
-  return`${q?'':`<div class="form">${fld('valorEnvio','Valor del envío ($)',{req:1,t:'number',c:'w4',ph:'Según la cotización'})}</div>`}
+  return`
   <div class="ops dos-op"><button type="button" data-modo="domicilio" class="${ag?'':'on'}">${I.pin}<b>A una dirección</b></button><button type="button" data-modo="agencia" class="${ag?'on':''}">${I.tienda}<b>A una agencia Servientrega</b></button></div>
   ${ag?`<div class="form">${lugar}${fld('agencia','Agencia',{req:1,c:q?'w8':'w4',ph:'Nombre o dirección de la agencia'})}${fld('retira','Nombre de quien retira',{req:1,c:'w8'})}${fld('retiraCed','Cédula de quien retira',{req:1,c:'w4'})}</div>`
   :`<div class="form">${lugar}${fld('parroquia','Sector o barrio',{req:1,c:q?'w8':'w4'})}${fld('calle','Calle principal y numeración',{req:1,c:'w8'})}${fld('secundaria','Calle secundaria',{c:'w4'})}
@@ -254,7 +254,7 @@ function vNuevo(){
   f.addEventListener('submit',async e=>{e.preventDefault();const{c,e:env}=calc(),v=k=>String(D[k]??'').trim(),falta=[],need=(k,l)=>{if(!v(k))falta.push(l)};
     need('nombre','nombre');need('tel','teléfono');if(c<1)falta.push('cantidad');
     if(D.tipo==='retiro'){if(!D.mismo)need('retira','quién retira');need('retiraCed','cédula de quien retira')}
-    if(D.tipo!=='retiro'){if(D.tipo==='provincia'){if(!(+D.valorEnvio>0))falta.push('valor del envío');need('provincia','provincia');need('ciudad','ciudad')}
+    if(D.tipo!=='retiro'){if(D.tipo==='provincia'){need('provincia','provincia');need('ciudad','ciudad')}
       if(D.modo==='agencia'){need('agencia','agencia');need('retira','quién retira');need('retiraCed','cédula de quien retira')}
       else{if(!D.mismo){need('dNombre','quién recibe');need('dTel','teléfono de quien recibe')}need('parroquia','sector');need('calle','calle principal');need('ref','referencia de ubicación')}}
     if(!ed)need('origen','origen del pedido');need('metodo','método de pago');

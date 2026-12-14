@@ -48,8 +48,7 @@ begin
   if v_tipo = 'retiro' then v_env := 0;
     if coalesce(trim(p_datos#>>'{dest,retiraCed}'),'') = '' then raise exception 'Falta la cédula de quien retira.'; end if;
   elsif v_tipo = 'quito' then v_env := 3;
-  else v_env := (p_datos->>'envio')::numeric;
-    if v_env is null or v_env <= 0 then raise exception 'Ingresa el valor del envío a provincia.'; end if;
+  else v_env := 7;
   end if;
   if coalesce(trim(p_datos->>'metodo'),'') = '' then raise exception 'Falta el método de pago.'; end if;
   if coalesce(p_datos->>'origen','') not in ('pauta','presencial') then raise exception 'Elige el origen: pauta o compra presencial.'; end if;
@@ -98,8 +97,7 @@ begin
     v_cant := (d->>'cant')::int;
     if v_cant is null or v_cant < 1 then raise exception 'La cantidad de libros debe ser mayor a cero.'; end if;
     if coalesce(trim(d->>'nombre'),'') = '' or coalesce(trim(d->>'tel'),'') = '' then raise exception 'Faltan el nombre o el teléfono del comprador.'; end if;
-    if tipo = 'provincia' then v_env := coalesce((p_datos->>'envio')::numeric, (d->>'envio')::numeric);
-      if v_env is null or v_env <= 0 then raise exception 'Ingresa el valor del envío a provincia.'; end if;
+    if tipo = 'provincia' then v_env := 7;
     elsif tipo = 'quito' then v_env := 3; else v_env := 0;
       if coalesce(trim(d#>>'{dest,retiraCed}'),'') = '' then raise exception 'Falta la cédula de quien retira.'; end if;
     end if;
