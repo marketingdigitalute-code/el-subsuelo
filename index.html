@@ -142,6 +142,7 @@ input[readonly]{color:var(--muted);background:var(--raise)}
 .fotobox{margin:8px 0 14px;min-height:60px}.fotobox img{max-width:100%;max-height:420px;border-radius:10px;border:1px solid var(--line);display:block}
 .cp{display:inline-flex;align-items:center;gap:8px;max-width:100%}.cp>span{overflow-wrap:anywhere}
 .cpb{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:2px 7px;cursor:pointer;font-size:12px;line-height:1.4}.cpb:hover{color:var(--amber);border-color:var(--amber)}.cpb.ok{color:var(--ok);border-color:var(--ok)}
+.dlg>*{grid-column:1/-1}.aviso{background:var(--bad-bg);border:1px solid var(--bad);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 4px}
 </style>
 </head>
 <body>
@@ -302,7 +303,7 @@ function tarjeta(p){const can=p.estado==='cancelado',a=al(p);
   <div><div class="cab"><span class="cod">${esc(p.cod)}</span>${orgBadge(p)}<span class="mut" style="font-size:12.5px">${fT(p.t.ingresado)}</span></div>
   ${hero(p)}${pagoMini(p)}${p.tipo==='retiro'&&!can&&p.estado!=='retirado'?entregaA(p):''}<div><div class="nom">${esc(p.nombre)}</div><span class="mut" style="font-size:13.5px">${esc(p.tel)}${p.guia?' · guía '+esc(p.guia):''}</span></div></div>
   <div>${can?`<span class="estado mut">Cancelado el ${fD(p.t.cancelado)}${p.motivo?' · '+esc(p.motivo):''}</span>`:linea(p)}</div>
-  <div><div class="acts">${accionPrincipal(p)}<button class="btn" data-a="detalle" data-c="${p.cod}" type="button">Ver pedido</button>${can?'':a?(esLib()?`<button class="btn" data-a="resolver" data-c="${p.cod}" type="button">${I.check}Alerta resuelta</button>`:''):`<button class="btn" data-a="alerta" data-c="${p.cod}" type="button">${I.alerta}Reportar alerta</button>`}${!can&&!fin(p)&&esLib()?`<button class="btn txt rojo" data-a="cancelar" data-c="${p.cod}" type="button">Cancelar</button>`:''}</div></div></article>`;
+  <div><div class="acts">${accionPrincipal(p)}${esLib()&&p.estado==='ingresado'?'':`<button class="btn" data-a="detalle" data-c="${p.cod}" type="button">Ver pedido</button>`}${can?'':a?(esLib()?`<button class="btn" data-a="resolver" data-c="${p.cod}" type="button">${I.check}Alerta resuelta</button>`:''):`<button class="btn" data-a="alerta" data-c="${p.cod}" type="button">${I.alerta}Reportar alerta</button>`}${!can&&!fin(p)&&esLib()?`<button class="btn txt rojo" data-a="cancelar" data-c="${p.cod}" type="button">Cancelar pedido</button>`:''}</div></div></article>`;
 }
 function vLib(){
   const G={ingresado:p=>p.estado==='ingresado',prep:p=>p.estado==='aceptado'||p.estado==='listo',fin:p=>fin(p)};
@@ -353,9 +354,9 @@ async function mostrarFoto(p,box){
     box.innerHTML=/\.pdf(\?|$)/i.test(url)?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Abrir comprobante (PDF)</a>`:`<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Comprobante de pago"></a>`}
   catch(e){box.innerHTML='<span class="bad">No se pudo cargar la foto. '+esc(msgE(e))+'</span>'}
 }
-function pedir(titulo,campo,ok,fn,rojo){
-  const o=dialogo(`<h3>${esc(titulo)}</h3><label class="fld w12" for="dTx"><span>${esc(campo)}</span><textarea id="dTx" rows="2"></textarea></label><p class="err" id="dE"></p><div class="acts" style="justify-content:flex-end"><button class="btn txt" data-x="0" type="button">Volver</button><button class="btn ${rojo?'rojo':'pri'}" data-x="1" type="button">${esc(ok)}</button></div>`);
-  $('#dTx',o).focus();$('[data-x="1"]',o).addEventListener('click',()=>{const t=$('#dTx',o).value.trim();if(!t){$('#dE',o).textContent='Escribe el detalle.';return}$$('.ov').forEach(x=>x.remove());fn(t)});
+function pedir(titulo,campo,ok,fn,rojo,aviso){
+  const o=dialogo(`<h3>${esc(titulo)}</h3>${aviso?`<p class="aviso">${esc(aviso)}</p>`:''}<label class="fld w12" for="dTx"><span>${esc(campo)}</span><textarea id="dTx" rows="2"></textarea></label><p class="err" id="dE"></p><div class="acts" style="justify-content:flex-end"><button class="btn txt" data-x="0" type="button">Volver</button><button class="btn ${rojo?'rojo':'pri'}" data-x="1" type="button">${esc(ok)}</button></div>`);
+  $('#dTx',o).focus();$('[data-x="1"]',o).addEventListener('click',()=>{const t=$('#dTx',o).value.trim();if(!t){$('#dE',o).textContent=rojo?'El motivo es obligatorio.':'Escribe el detalle.';$('#dTx',o).focus();return}$$('.ov').forEach(x=>x.remove());fn(t)});
 }
 function poner(d,silencio){const i=S.pedidos.findIndex(x=>x.cod===d.cod);if(i>=0)S.pedidos[i]=d;else S.pedidos.push(d);if(!silencio)refrescar(true)}
 async function accion(p,acc,datos,okMsg){
@@ -375,7 +376,7 @@ const ACC={
   foto:p=>verArchivo(p.foto),
   alerta:p=>pedir('Marcar '+p.cod+' con alerta','¿Qué pasó?','Marcar alerta',t=>{qa='';accion(p,'alerta',{txt:t},'Alerta registrada')},true),
   resolver:p=>accion(p,'resolver',null,'Alerta resuelta'),
-  cancelar:p=>pedir('Cancelar el pedido '+p.cod,'Motivo de la cancelación','Cancelar pedido',t=>accion(p,'cancelar',{motivo:t},'Pedido cancelado'),true)
+  cancelar:p=>pedir('¿Seguro que quieres cancelar el pedido '+p.cod+'?','Motivo de la cancelación (obligatorio)','Sí, cancelar pedido',t=>accion(p,'cancelar',{motivo:t},'Pedido cancelado'),true,'El pedido de '+p.nombre+' quedará cancelado y no se podrá continuar con él. Escribe el motivo para confirmar.')
 };
 
 /* ---------- ALERTAS ---------- */
