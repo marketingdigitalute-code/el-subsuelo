@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
     p_datos: {
       wcId: String(o.id), tipo, nombre, tel: b.phone || "", email: b.email || "", cant,
       precio: cant ? Math.round((libros / cant) * 100) / 100 : 0, envio, total: Math.round((libros + envio) * 100) / 100,
-      metodo: o.payment_method_title || "Transferencia", comp: meta(o, "comprobante_num", "comprobante_numero"),
+      metodo: o.payment_method_title || "Transferencia", comp: meta(o, "comprobante_num", "wc_other/cronica/comprobante_num", "comprobante_numero"),
       foto, fotoUrl: url, obs: avisoEnvio + (o.customer_note || ""), dest, revisar: true,
     },
   });

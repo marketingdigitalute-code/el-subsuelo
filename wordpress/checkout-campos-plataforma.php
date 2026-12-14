@@ -50,22 +50,33 @@ add_action( 'woocommerce_init', function () {
 		},
 	) );
 
-	// Campo oculto que recibe la URL del comprobante subido a Drive (lo llena el script de abajo).
 	woocommerce_register_additional_checkout_field( array(
-		'id'       => 'cronica/comprobante_url',
-		'label'    => 'Comprobante de pago (se llena al subir el archivo)',
+		'id'       => 'cronica/comprobante_num',
+		'label'    => 'Número de comprobante o referencia de la transferencia',
 		'location' => 'order',
 		'type'     => 'text',
-		'required' => true,
-		'validate_callback' => function ( $value ) {
-			if ( ! preg_match( '#^https://#', (string) $value ) ) {
-				return new WP_Error( 'sin_comprobante', 'Sube el comprobante de la transferencia antes de realizar el pedido.' );
-			}
-			return true;
-		},
+		'required' => false,
+		'attributes' => array( 'maxlength' => '40' ),
+	) );
+	// Campo que recibe la URL del comprobante subido (lo llena el script de abajo). Oculto visualmente.
+	woocommerce_register_additional_checkout_field( array(
+		'id'       => 'cronica/comprobante_url',
+		'label'    => 'Comprobante (se llena al subir el archivo)',
+		'location' => 'order',
+		'type'     => 'text',
+		'required' => false,
 		'sanitize_callback' => function ( $value ) { return esc_url_raw( (string) $value ); },
 	) );
 } );
+
+/* Al menos uno: número de comprobante o archivo. */
+add_action( 'woocommerce_store_api_checkout_update_order_from_request', function ( $order, $request ) {
+	$num = (string) $order->get_meta( '_wc_other/cronica/comprobante_num' );
+	$url = (string) $order->get_meta( '_wc_other/cronica/comprobante_url' );
+	if ( '' === trim( $num ) && ! preg_match( '#^https://#', $url ) ) {
+		throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'sin_comprobante', 'Escribe el número de comprobante o sube la foto de la transferencia.', 400 );
+	}
+}, 10, 2 );
 
 /* Retiro en el local: la referencia no aplica. Se valida en servidor según el método de envío elegido. */
 add_action( 'woocommerce_blocks_validate_location_address_fields', function ( $errors, $fields, $group ) {
@@ -75,6 +86,29 @@ add_action( 'woocommerce_blocks_validate_location_address_fields', function ( $e
 	foreach ( $chosen as $m ) { if ( strpos( (string) $m, 'local_pickup' ) === 0 || strpos( (string) $m, 'pickup_location' ) === 0 ) { $es_retiro = true; } }
 	if ( $es_retiro && isset( $errors ) && is_wp_error( $errors ) ) { $errors->remove( 'ref_corta' ); }
 }, 10, 3 );
+
+/* ---- 1b. Envío: solo se ofrece el método que corresponde a la provincia, más retiro ---- */
+add_filter( 'woocommerce_package_rates', function ( $rates, $package ) {
+	$state = isset( $package['destination']['state'] ) ? (string) $package['destination']['state'] : '';
+	$city  = isset( $package['destination']['city'] ) ? strtolower( remove_accents( (string) $package['destination']['city'] ) ) : '';
+	$es_quito = ( 'EC-P' === $state ) || ( '' === $state && strpos( $city, 'quito' ) !== false );
+	foreach ( $rates as $id => $rate ) {
+		$t = strtolower( remove_accents( $rate->get_label() ) );
+		if ( 'flat_rate' === $rate->get_method_id() ) {
+			if ( strpos( $t, 'quito' ) !== false && ! $es_quito ) { unset( $rates[ $id ] ); }
+			if ( strpos( $t, 'provincia' ) !== false && $es_quito ) { unset( $rates[ $id ] ); }
+		}
+	}
+	return $rates;
+}, 10, 2 );
+/* Etiquetas claras en el checkout */
+add_filter( 'woocommerce_shipping_rate_label', function ( $label, $rate ) {
+	$t = strtolower( remove_accents( $label ) );
+	if ( 'local_pickup' === $rate->get_method_id() || 'pickup_location' === $rate->get_method_id() ) { return 'Retiro en Librería UTE (sin costo)'; }
+	if ( strpos( $t, 'quito' ) !== false ) { return 'Envío a Quito por Servientrega'; }
+	if ( strpos( $t, 'provincia' ) !== false ) { return 'Envío a provincia por Servientrega'; }
+	return $label;
+}, 10, 2 );
 
 /* ---- 2. Teléfono obligatorio (Servientrega lo exige); código postal: no se pide ---- */
 add_filter( 'woocommerce_checkout_phone_option', function () { return 'required'; } );
@@ -97,6 +131,8 @@ add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order 
 	$sec = (string) $order->get_meta( '_wc_shipping/cronica/calle2' );
 	if ( '' === $sec ) { $sec = (string) $order->get_meta( '_wc_billing/cronica/calle2' ); }
 	$url = (string) $order->get_meta( '_wc_other/cronica/comprobante_url' );
+	$num = (string) $order->get_meta( '_wc_other/cronica/comprobante_num' );
+	if ( $num ) { $order->update_meta_data( 'comprobante_num', $num ); }
 
 	if ( $ced ) { $order->update_meta_data( 'cedula', $ced ); }
 	if ( $ref ) { $order->update_meta_data( 'referencia', $ref ); }
@@ -159,6 +195,9 @@ add_action( 'wp_footer', function () {
 .cronica-proof .st{display:block;margin-top:8px;font-weight:600;font-size:14px}.cronica-proof .ok{color:#24713b}.cronica-proof .bad{color:#a12626}
 .cronica-proof img.prev{display:block;max-width:220px;max-height:160px;margin-top:10px;border-radius:8px;border:1px solid #d9cdbd}
 .wc-block-components-address-form__postcode{display:none!important}
+/* Estrellas de reseñas: la fuente eicons no trae el glifo; se dibuja la estrella con CSS */
+.elementor-star-rating i.elementor-star-full::before,.elementor-star-rating i.elementor-star-empty::before,.elementor-star-rating i.elementor-star-half::before{content:"\2605"!important;font-family:Arial,"Segoe UI Symbol","Apple Symbols",sans-serif!important;font-style:normal;font-weight:400}
+.elementor-star-rating i.elementor-star-empty::before{color:#d9d4c6}
 .wc-block-components-address-form__cronica-comprobante_url{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important}
 </style>
 <script>
@@ -168,9 +207,10 @@ add_action( 'wp_footer', function () {
   function setHidden(v){ var h=hiddenInput(); if(!h) return; var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; setter.call(h,v); h.dispatchEvent(new Event('input',{bubbles:true})); h.dispatchEvent(new Event('change',{bubbles:true})); h.dispatchEvent(new Event('blur',{bubbles:true})); }
   function build(){
     var h=hiddenInput(); if(!h || document.getElementById('cronica-proof-box')) return;
-    var wrap=h.closest('.wc-block-components-text-input')||h.parentElement;
+    var numInp=document.querySelector('input[id$="cronica-comprobante_num"]');
+    var wrap=(numInp&&(numInp.closest('.wc-block-components-text-input')||numInp.parentElement))||h.closest('.wc-block-components-text-input')||h.parentElement;
     var box=document.createElement('div'); box.className='cronica-proof'; box.id='cronica-proof-box';
-    box.innerHTML='<h3>Comprobante de pago</h3><p>Transfiere a la cuenta de Librería UTE (Banco Pichincha, ahorros 2216258624, RUC 1792928702001) y sube aquí la foto o PDF del comprobante.</p><input type="file" id="cronica-proof-file" accept="image/jpeg,image/png,image/webp,application/pdf"><span class="st" id="cronica-proof-st"></span>';
+    box.innerHTML='<h3>Comprobante de pago</h3><p>Transfiere a la cuenta de Librería UTE (Banco Pichincha, ahorros 2216258624, RUC 1792928702001). Escribe el número de comprobante en el campo de abajo o sube aquí la foto o PDF; basta con uno de los dos.</p><input type="file" id="cronica-proof-file" accept="image/jpeg,image/png,image/webp,application/pdf"><span class="st" id="cronica-proof-st"></span>';
     wrap.parentElement.insertBefore(box, wrap);
     var inp=box.querySelector('#cronica-proof-file'), st=box.querySelector('#cronica-proof-st');
     inp.addEventListener('change',function(){
