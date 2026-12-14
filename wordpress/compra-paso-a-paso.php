@@ -293,10 +293,10 @@ function p2(){
   return h;
 }
 function p3(){
-  var B=C.banco,f=function(l,v){return '<div class="fila"><div><span>'+l+'</span><b>'+esc(v)+'</b></div><button type="button" class="cp" data-copy="'+esc(v)+'">Copiar</button></div>'};
+  var B=C.banco,f=function(l,v,c){return '<div class="fila"><div><span>'+l+'</span><b>'+esc(v)+'</b></div>'+(c?'<button type="button" class="cp" data-copy="'+esc(v)+'">Copiar</button>':'')+'</div>'};
   var h='<h1>Paga por transferencia</h1><p class="sub">Haz la transferencia desde tu banco y luego envíanos el comprobante aquí.</p>'+
   '<div class="monto"><span>Valor a transferir</span><b>'+usd(total())+'</b></div>'+
-  '<div class="banco">'+f('Banco',B.banco)+f('Tipo de cuenta',B.tipo)+f('Número de cuenta',B.cuenta)+f('A nombre de',B.titular)+f('RUC',B.ruc)+'</div>'+
+  '<div class="banco">'+f('Banco',B.banco)+f('Tipo de cuenta',B.tipo)+f('Número de cuenta',B.cuenta,1)+f('A nombre de',B.titular,1)+f('RUC',B.ruc,1)+'</div>'+
   '<h2>Envíanos tu comprobante</h2>';
   if(S.d.compUrl){
     h+='<div class="vista">'+(/\.pdf$/i.test(S.d.compUrl)?'<div class="pdf">PDF</div>':'<img src="'+esc(S.d.compUrl)+'" alt="Comprobante">')+'<div><b>✓ Comprobante recibido</b><span>'+esc(S.d.compName||'')+'</span><br><button type="button" class="lnk" id="cambiar">Cambiar foto</button></div></div>';
