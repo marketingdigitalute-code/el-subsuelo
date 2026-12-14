@@ -122,7 +122,7 @@ function subsuelo_costo_envio() {
 		$state = (string) ( WC()->customer->get_shipping_state() ?: WC()->customer->get_billing_state() );
 		$city  = strtolower( remove_accents( (string) ( WC()->customer->get_shipping_city() ?: WC()->customer->get_billing_city() ) ) );
 	}
-	$es_quito = ( 'EC-P' === $state ) || ( '' === $state && strpos( $city, 'quito' ) !== false );
+	$es_quito = in_array( $state, array( 'EC-P', '' ), true ) && strpos( $city, 'quito' ) !== false; /* solo la ciudad de Quito paga $3; resto de Pichincha $7 */
 	return $es_quito ? 3 : 7;
 }
 add_action( 'woocommerce_cart_calculate_fees', function ( $cart ) {
@@ -169,7 +169,7 @@ add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order 
 	else {
 		$st = (string) ( $order->get_shipping_state() ?: $order->get_billing_state() );
 		$ci = strtolower( remove_accents( (string) ( $order->get_shipping_city() ?: $order->get_billing_city() ) ) );
-		$tipo = ( 'EC-P' === $st || ( '' === $st && strpos( $ci, 'quito' ) !== false ) ) ? 'quito' : 'provincia';
+		$tipo = ( in_array( $st, array( 'EC-P', '' ), true ) && strpos( $ci, 'quito' ) !== false ) ? 'quito' : 'provincia';
 	}
 	$order->update_meta_data( 'tipo_entrega', $tipo );
 	$order->save();
