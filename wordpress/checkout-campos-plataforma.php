@@ -113,10 +113,8 @@ add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order 
 
 /* ---- 4. Subida del comprobante en el checkout por bloques (reutiliza el AJAX a Drive del snippet "Comprobante de pago") ---- */
 add_action( 'wp_footer', function () {
-	$es_checkout = function_exists( 'is_checkout' ) && is_checkout();
-	if ( ! $es_checkout && function_exists( 'has_block' ) ) { $es_checkout = has_block( 'woocommerce/checkout' ); }
-	if ( ! $es_checkout && function_exists( 'wc_get_page_id' ) ) { $es_checkout = is_page( wc_get_page_id( 'checkout' ) ); }
-	if ( ! $es_checkout ) { return; }
+	if ( is_admin() ) { return; }
+	// Se imprime en todo el sitio; el script solo actúa si encuentra el campo del comprobante (solo existe en el checkout).
 	$ajax = esc_url( admin_url( 'admin-ajax.php' ) );
 	$nonce = wp_create_nonce( 'cronica_upload_proof' );
 	?>
