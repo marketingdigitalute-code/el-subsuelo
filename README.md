@@ -31,4 +31,6 @@ WooCommerce envía cada pedido nuevo (webhook "Pedido creado", firmado con el se
 - Webhook en WordPress: WooCommerce → Ajustes → Avanzado → Webhooks ("El Subsuelo - Pedido creado a plataforma").
 - Secreto en Supabase: Edge Functions → Secrets → `WC_WEBHOOK_SECRET` (el mismo valor que el campo Secreto del webhook).
 - Si un pedido web no aparece: revisar Edge Functions → pedido-web → Logs (401 = secreto distinto; 500 = error de datos).
-- Los pedidos creados a mano en el panel de WordPress no disparan el webhook; solo los del checkout de la tienda.
+- Checkout de la tienda: fragmento Code Snippets "Crónica - Campos plataforma" (copia en `wordpress/checkout-campos-plataforma.php`). Pide cédula, teléfono, referencia (solo envíos), calle secundaria (opcional), "¿Cómo quieres recibir el libro?" (retiro / envío) y comprobante por número o por archivo (al menos uno). El envío se cobra como cuota: Quito $3, resto $7, retiro $0, según la provincia elegida. El comprobante se guarda en el propio sitio (`wp-content/uploads/comprobantes-subsuelo/`) y la plataforma copia la imagen a su almacenamiento privado.
+- El fragmento antiguo "Crónica - Opciones de envío y retiro" quedó desactivado (anulaba las tarifas y cobraba siempre Quito). Los otros fragmentos "Crónica" antiguos no actúan sobre el checkout por bloques.
+- Estrellas de reseñas en la portada: el mismo fragmento dibuja la estrella con CSS porque la fuente eicons no trae el glifo.
