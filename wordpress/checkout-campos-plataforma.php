@@ -29,7 +29,7 @@ add_action( 'woocommerce_init', function () {
 	) );
 
 	woocommerce_register_additional_checkout_field( array(
-		'id'       => 'cronica/secundaria',
+		'id'       => 'cronica/calle2',
 		'label'    => 'Calle secundaria',
 		'location' => 'address',
 		'type'     => 'text',
@@ -94,8 +94,8 @@ add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order 
 	if ( '' === $ced ) { $ced = (string) $order->get_meta( '_wc_billing/cronica/cedula' ); }
 	$ref = (string) $order->get_meta( '_wc_shipping/cronica/referencia' );
 	if ( '' === $ref ) { $ref = (string) $order->get_meta( '_wc_billing/cronica/referencia' ); }
-	$sec = (string) $order->get_meta( '_wc_shipping/cronica/secundaria' );
-	if ( '' === $sec ) { $sec = (string) $order->get_meta( '_wc_billing/cronica/secundaria' ); }
+	$sec = (string) $order->get_meta( '_wc_shipping/cronica/calle2' );
+	if ( '' === $sec ) { $sec = (string) $order->get_meta( '_wc_billing/cronica/calle2' ); }
 	$url = (string) $order->get_meta( '_wc_other/cronica/comprobante_url' );
 
 	if ( $ced ) { $order->update_meta_data( 'cedula', $ced ); }

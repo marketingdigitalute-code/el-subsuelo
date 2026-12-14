@@ -22,6 +22,8 @@ const meta = (o: any, ...claves: string[]) => {
   }
   return "";
 };
+const PROVINCIAS: Record<string, string> = { "EC-A": "Azuay", "EC-B": "Bolívar", "EC-F": "Cañar", "EC-C": "Carchi", "EC-H": "Chimborazo", "EC-X": "Cotopaxi", "EC-O": "El Oro", "EC-E": "Esmeraldas", "EC-W": "Galápagos", "EC-G": "Guayas", "EC-I": "Imbabura", "EC-L": "Loja", "EC-R": "Los Ríos", "EC-M": "Manabí", "EC-S": "Morona Santiago", "EC-N": "Napo", "EC-D": "Orellana", "EC-Y": "Pastaza", "EC-P": "Pichincha", "EC-SE": "Santa Elena", "EC-SD": "Santo Domingo de los Tsáchilas", "EC-U": "Sucumbíos", "EC-T": "Tungurahua", "EC-Z": "Zamora Chinchipe" };
+const provincia = (code: string) => PROVINCIAS[code] || code;
 const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 Deno.serve(async (req) => {
@@ -47,17 +49,18 @@ Deno.serve(async (req) => {
   else if (tipoMeta.includes("quito") || ciudad.includes("quito")) tipo = "quito";
   const cedula = meta(o, "cedula", "wc_shipping/cronica/cedula", "wc_billing/cronica/cedula", "cedula_ruc", "ci");
   const referencia = meta(o, "referencia", "wc_shipping/cronica/referencia", "wc_billing/cronica/referencia") || o.customer_note || "";
-  const secundaria = meta(o, "calle_secundaria", "wc_shipping/cronica/secundaria", "wc_billing/cronica/secundaria") || sh.address_2 || "";
+  const secundaria = meta(o, "calle_secundaria", "wc_shipping/cronica/calle2", "wc_billing/cronica/calle2") || sh.address_2 || "";
   const nombre = `${b.first_name || ""} ${b.last_name || ""}`.trim();
   // Regla fija: Quito $3, fuera de Quito $7, retiro $0. Si la tienda cobró otra cosa, manda la regla y se avisa en observaciones.
   const envio = tipo === "retiro" ? 0 : tipo === "quito" ? 3 : 7;
-  const avisoEnvio = Math.abs(envioWc - envio) > 0.001 ? `[Web cobró envío $${envioWc.toFixed(2)}; en plataforma va $${envio}] ` : "";
+  // El webhook "Pedido creado" puede llegar antes de que WooCommerce calcule el envío (shipping_total = 0); solo se avisa si cobró un valor distinto y mayor a 0.
+  const avisoEnvio = envioWc > 0 && Math.abs(envioWc - envio) > 0.001 ? `[Web cobró envío $${envioWc.toFixed(2)}; en plataforma va $${envio}] ` : "";
 
   const dest: Record<string, unknown> = { mismo: true, modo: "domicilio" };
   if (tipo === "retiro") { dest.retira = nombre; dest.retiraCed = cedula; }
   else {
     Object.assign(dest, {
-      cedula, provincia: sh.state || "", ciudad: sh.city || "", parroquia: meta(o, "sector"),
+      cedula, provincia: provincia(sh.state || ""), ciudad: sh.city || "", parroquia: meta(o, "sector"),
       calle: sh.address_1 || "", secundaria, ref: referencia,
     });
   }
