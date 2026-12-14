@@ -40,12 +40,14 @@ Deno.serve(async (req) => {
   const libros = (o.line_items || []).reduce((a: number, l: any) => a + Number(l.total || 0), 0);
   const envioWc = Number(o.shipping_total || 0);
   const metodoEnvio = norm((o.shipping_lines || []).map((s: any) => s.method_title).join(" "));
-  const tipoMeta = norm(meta(o, "tipo_entrega"));
+  const tipoMeta = norm(meta(o, "tipo_entrega", "cronica_delivery_method"));
   const ciudad = norm(sh.city || "");
   let tipo = "provincia";
   if (tipoMeta.includes("retiro") || metodoEnvio.includes("retiro") || metodoEnvio.includes("recoger")) tipo = "retiro";
   else if (tipoMeta.includes("quito") || ciudad.includes("quito")) tipo = "quito";
-  const cedula = meta(o, "cedula", "cedula_ruc", "ci");
+  const cedula = meta(o, "cedula", "wc_shipping/cronica/cedula", "wc_billing/cronica/cedula", "cedula_ruc", "ci");
+  const referencia = meta(o, "referencia", "wc_shipping/cronica/referencia", "wc_billing/cronica/referencia") || o.customer_note || "";
+  const secundaria = meta(o, "calle_secundaria", "wc_shipping/cronica/secundaria", "wc_billing/cronica/secundaria") || sh.address_2 || "";
   const nombre = `${b.first_name || ""} ${b.last_name || ""}`.trim();
   // Regla fija: Quito $3, fuera de Quito $7, retiro $0. Si la tienda cobró otra cosa, manda la regla y se avisa en observaciones.
   const envio = tipo === "retiro" ? 0 : tipo === "quito" ? 3 : 7;
@@ -56,7 +58,7 @@ Deno.serve(async (req) => {
   else {
     Object.assign(dest, {
       cedula, provincia: sh.state || "", ciudad: sh.city || "", parroquia: meta(o, "sector"),
-      calle: sh.address_1 || "", secundaria: sh.address_2 || "", ref: meta(o, "referencia") || o.customer_note || "",
+      calle: sh.address_1 || "", secundaria, ref: referencia,
     });
   }
 
@@ -69,7 +71,7 @@ Deno.serve(async (req) => {
 
   // Comprobante: si el cliente subió un archivo en el sitio, se copia al almacenamiento privado de la plataforma.
   let foto: string | null = null;
-  const url = meta(o, "comprobante_url", "comprobante");
+  const url = meta(o, "comprobante_url", "cronica_drive_proof_url", "wc_other/cronica/comprobante_url", "comprobante");
   if (/^https:\/\//.test(url)) {
     try {
       const u = new URL(url);
