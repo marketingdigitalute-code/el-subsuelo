@@ -52,12 +52,13 @@ begin
     if v_env is null or v_env <= 0 then raise exception 'Ingresa el valor del envío a provincia.'; end if;
   end if;
   if coalesce(trim(p_datos->>'metodo'),'') = '' then raise exception 'Falta el método de pago.'; end if;
+  if coalesce(p_datos->>'origen','') not in ('pauta','presencial') then raise exception 'Elige el origen: pauta o compra presencial.'; end if;
 
   v_cod := case v_tipo when 'retiro' then 'RET' when 'quito' then 'UIO' else 'PRV' end
            || '-' || to_char(now() at time zone 'America/Guayaquil', 'DDMM')
            || '-' || lpad(nextval('pedidos_seq')::text, 3, '0');
   d := jsonb_build_object(
-    'cod', v_cod, 'tipo', v_tipo, 'estado', 'ingresado',
+    'cod', v_cod, 'tipo', v_tipo, 'estado', 'ingresado', 'origen', p_datos->>'origen',
     'nombre', trim(p_datos->>'nombre'), 'tel', trim(p_datos->>'tel'), 'cant', v_cant,
     'precio', v_precio, 'envio', v_env, 'total', v_cant * v_precio + v_env,
     'metodo', p_datos->>'metodo', 'comp', coalesce(p_datos->>'comp',''), 'foto', p_datos->'foto',
@@ -111,6 +112,7 @@ begin
     d := jsonb_set(d, '{alertas}', al);
   elsif p_accion = 'aceptar' then
     if est <> 'ingresado' then raise exception 'Este pedido ya no está por aceptar.'; end if; nuevo := 'aceptado';
+    if d->>'origen' = 'web' then d := d || jsonb_build_object('pagoVerificado', true, 'pagoVerificadoPor', uid, 'pagoVerificadoEn', v_ahora); end if;
   elsif p_accion = 'enviar' then
     if est <> 'aceptado' or tipo = 'retiro' then raise exception 'Este pedido no está listo para enviarse.'; end if;
     if coalesce(trim(p_datos->>'guia'),'') = '' then raise exception 'Escribe el número de guía de Servientrega.'; end if;
@@ -135,6 +137,39 @@ begin
   update pedidos set datos = d, act = now() where cod = p_cod;
   return d;
 end $$;
+
+-- ===== PEDIDOS QUE LLEGAN DESDE LA WEB (WooCommerce) =====
+-- Solo la puede ejecutar la Edge Function "pedido-web" (service_role). Es idempotente por número de pedido web.
+create unique index if not exists pedidos_wc_unico on public.pedidos ((datos->>'wcId')) where datos->>'wcId' is not null;
+
+create or replace function public.crear_pedido_web(p_datos jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_wc text := p_datos->>'wcId'; v_tipo text := coalesce(p_datos->>'tipo','quito'); v_cant int; v_envio numeric; v_total numeric;
+  v_cod text; v_ahora text := ahora_iso(); d jsonb; ex jsonb;
+begin
+  if coalesce(v_wc,'') = '' then raise exception 'Falta el número de pedido web.'; end if;
+  select datos into ex from pedidos where datos->>'wcId' = v_wc;
+  if ex is not null then return ex; end if;
+  if v_tipo not in ('retiro','quito','provincia') then v_tipo := 'quito'; end if;
+  v_cant := greatest(coalesce((p_datos->>'cant')::int,1),1);
+  v_envio := coalesce((p_datos->>'envio')::numeric,0);
+  v_total := coalesce((p_datos->>'total')::numeric, 0);
+  v_cod := case v_tipo when 'retiro' then 'RET' when 'quito' then 'UIO' else 'PRV' end
+           || '-' || to_char(now() at time zone 'America/Guayaquil', 'DDMM') || '-' || lpad(nextval('pedidos_seq')::text, 3, '0');
+  d := jsonb_build_object(
+    'cod', v_cod, 'tipo', v_tipo, 'estado', 'ingresado', 'origen', 'web', 'pagoVerificado', false, 'wcId', v_wc,
+    'nombre', coalesce(nullif(trim(p_datos->>'nombre'),''),'(sin nombre)'), 'tel', coalesce(nullif(trim(p_datos->>'tel'),''),'(sin teléfono)'),
+    'email', coalesce(p_datos->>'email',''), 'cant', v_cant,
+    'precio', coalesce((p_datos->>'precio')::numeric, 0), 'envio', v_envio, 'total', v_total,
+    'metodo', coalesce(nullif(p_datos->>'metodo',''),'Transferencia'), 'comp', coalesce(p_datos->>'comp',''), 'foto', p_datos->'foto', 'fotoUrl', coalesce(p_datos->>'fotoUrl',''),
+    'obs', coalesce(p_datos->>'obs',''), 'dest', coalesce(p_datos->'dest','{}'::jsonb), 'revisar', coalesce((p_datos->>'revisar')::boolean,true),
+    'guia', '', 'alertas', '[]'::jsonb, 't', jsonb_build_object('ingresado', v_ahora), 'por', '{}'::jsonb);
+  insert into pedidos (cod, datos) values (v_cod, d);
+  return d;
+end $$;
+revoke execute on function public.crear_pedido_web(jsonb) from public, anon, authenticated;
+grant execute on function public.crear_pedido_web(jsonb) to service_role;
 
 revoke execute on function public.crear_pedido(jsonb), public.accion_pedido(text, text, jsonb) from public, anon;
 grant execute on function public.crear_pedido(jsonb), public.accion_pedido(text, text, jsonb), public.mi_rol() to authenticated;
