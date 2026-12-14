@@ -160,7 +160,11 @@ add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order 
 	if ( $sec ) { $order->update_meta_data( 'calle_secundaria', $sec ); }
 	if ( $url ) { $order->update_meta_data( 'comprobante_url', $url ); }
 
-	$entrega = (string) $order->get_meta( '_wc_additional/cronica/entrega' );
+	$entrega = '';
+	foreach ( array( '_wc_additional/cronica/entrega', '_wc_contact/cronica/entrega', '_wc_other/cronica/entrega', '_wc_billing/cronica/entrega', '_wc_shipping/cronica/entrega' ) as $k ) {
+		$v = (string) $order->get_meta( $k ); if ( '' !== $v ) { $entrega = $v; break; }
+	}
+	if ( '' === $entrega ) { $entrega = subsuelo_entrega_elegida(); }
 	if ( 'retiro' === $entrega ) { $tipo = 'retiro'; }
 	else {
 		$st = (string) ( $order->get_shipping_state() ?: $order->get_billing_state() );
