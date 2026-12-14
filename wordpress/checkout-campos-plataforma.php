@@ -76,7 +76,9 @@ add_action( 'woocommerce_blocks_validate_location_address_fields', function ( $e
 	if ( $es_retiro && isset( $errors ) && is_wp_error( $errors ) ) { $errors->remove( 'ref_corta' ); }
 }, 10, 3 );
 
-/* ---- 2. Código postal: no se pide ---- */
+/* ---- 2. Teléfono obligatorio (Servientrega lo exige); código postal: no se pide ---- */
+add_filter( 'woocommerce_checkout_phone_option', function () { return 'required'; } );
+add_filter( 'pre_option_woocommerce_checkout_phone_field', function () { return 'required'; } );
 add_filter( 'woocommerce_get_country_locale', function ( $locale ) {
 	$locale['EC']['postcode'] = array( 'required' => false, 'hidden' => true );
 	return $locale;
@@ -124,8 +126,7 @@ add_action( 'wp_footer', function () {
 .cronica-proof input[type=file]{display:block;width:100%;padding:10px;border:1px solid #bcae9b;border-radius:7px;background:#fff}
 .cronica-proof .st{display:block;margin-top:8px;font-weight:600;font-size:14px}.cronica-proof .ok{color:#24713b}.cronica-proof .bad{color:#a12626}
 .wc-block-components-address-form__postcode{display:none!important}
-.wc-block-components-additional-fields input[id$="cronica-comprobante_url"]{display:none}
-.wc-block-components-additional-fields label[for$="cronica-comprobante_url"]{display:none}
+.wc-block-components-address-form__cronica-comprobante_url{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important}
 </style>
 <script>
 (function(){
