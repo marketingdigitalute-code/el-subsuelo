@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 
 /* Interruptor: true = /finalizar-compra/ lleva a /comprar/ (el checkout antiguo queda en /finalizar-compra/?clasico=1) */
-if ( ! defined( 'SUBSUELO_COMPRA_REDIRIGIR' ) ) { define( 'SUBSUELO_COMPRA_REDIRIGIR', false ); }
+if ( ! defined( 'SUBSUELO_COMPRA_REDIRIGIR' ) ) { define( 'SUBSUELO_COMPRA_REDIRIGIR', true ); }
 
 function subsuelo_compra_producto() { return (int) apply_filters( 'subsuelo_compra_producto', 256 ); }
 function subsuelo_compra_ruta_actual() {
@@ -78,7 +78,10 @@ function subsuelo_compra_pagina() {
 	$img    = ( $p && $p->get_image_id() ) ? wp_get_attachment_image_url( $p->get_image_id(), 'medium' ) : '';
 	$bacs   = get_option( 'woocommerce_bacs_accounts', array() );
 	$a      = ( is_array( $bacs ) && ! empty( $bacs[0] ) ) ? $bacs[0] : array();
+	$cant = 1;
+	if ( WC()->cart ) { foreach ( WC()->cart->get_cart() as $it ) { if ( (int) $it['product_id'] === subsuelo_compra_producto() ) { $cant = max( 1, min( 20, (int) $it['quantity'] ) ); } } }
 	$cfg = array(
+		'cantCarrito' => $cant,
 		'precio'    => $p ? (float) $p->get_price() : 25,
 		'titulo'    => 'El Subsuelo',
 		'autor'     => 'Ricardo Hidalgo Ottolenghi',
@@ -90,7 +93,7 @@ function subsuelo_compra_pagina() {
 		'provincias'=> WC()->countries->get_states( 'EC' ),
 		'banco'     => array(
 			'banco'  => ! empty( $a['bank_name'] ) ? $a['bank_name'] : 'Banco Pichincha',
-			'titular'=> ! empty( $a['account_name'] ) ? $a['account_name'] : 'Librería UTE',
+			'titular'=> 'Librería UTE', /* el campo "nombre de cuenta" de WooCommerce dice "Ahorros": no se usa */
 			'tipo'   => 'Ahorros',
 			'cuenta' => ! empty( $a['account_number'] ) ? $a['account_number'] : '2216258624',
 			'ruc'    => '1792928702001',
@@ -236,7 +239,7 @@ var ENT={quito:{t:'Envío a mi casa en Quito',s:'Por Servientrega, a tu direcci�
 var CLAVE='subsuelo_compra_v1';
 var S={paso:1,cant:1,entrega:'',d:{}},N={api:'',comp:''},enviando=false;
 try{var g=JSON.parse(localStorage.getItem(CLAVE)||'null');if(g&&g.d)S=g;}catch(e){}
-if(S.paso>4)S.paso=1;
+if(S.paso>4)S.paso=1;if(!S.entrega&&S.paso===1&&C.cantCarrito>1)S.cant=C.cantCarrito;
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(S))}catch(e){}}
 function esc(t){var d=document.createElement('div');d.textContent=t==null?'':String(t);return d.innerHTML}
 function usd(n){return '$'+(Math.round(n*100)/100).toFixed(2)}
