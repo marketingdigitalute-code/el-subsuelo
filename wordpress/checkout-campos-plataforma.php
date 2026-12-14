@@ -38,11 +38,12 @@ add_action( 'woocommerce_init', function () {
 
 	woocommerce_register_additional_checkout_field( array(
 		'id'       => 'cronica/referencia',
-		'label'    => 'Referencia de ubicación (edificio, color de casa, punto conocido)',
+		'label'    => 'Referencia de ubicación para Servientrega (edificio, color de casa, punto conocido)',
 		'location' => 'address',
 		'type'     => 'text',
-		'required' => true,
+		'required' => false,
 		'validate_callback' => function ( $value ) {
+			if ( 'retiro' === subsuelo_entrega_elegida() ) { return true; }
 			if ( strlen( trim( (string) $value ) ) < 5 ) {
 				return new WP_Error( 'ref_corta', 'Escribe una referencia de ubicación para que Servientrega encuentre la dirección.' );
 			}
@@ -80,35 +81,55 @@ add_action( 'woocommerce_store_api_checkout_update_order_from_request', function
 
 /* Retiro en el local: la referencia no aplica. Se valida en servidor según el método de envío elegido. */
 add_action( 'woocommerce_blocks_validate_location_address_fields', function ( $errors, $fields, $group ) {
-	if ( ! function_exists( 'WC' ) || ! WC()->session ) { return; }
-	$chosen = (array) WC()->session->get( 'chosen_shipping_methods' );
-	$es_retiro = false;
-	foreach ( $chosen as $m ) { if ( strpos( (string) $m, 'local_pickup' ) === 0 || strpos( (string) $m, 'pickup_location' ) === 0 ) { $es_retiro = true; } }
-	if ( $es_retiro && isset( $errors ) && is_wp_error( $errors ) ) { $errors->remove( 'ref_corta' ); }
+	if ( 'retiro' === subsuelo_entrega_elegida() && is_wp_error( $errors ) ) { $errors->remove( 'ref_corta' ); }
 }, 10, 3 );
 
-/* ---- 1b. Envío: solo se ofrece el método que corresponde a la provincia, más retiro ---- */
-add_filter( 'woocommerce_package_rates', function ( $rates, $package ) {
-	$state = isset( $package['destination']['state'] ) ? (string) $package['destination']['state'] : '';
-	$city  = isset( $package['destination']['city'] ) ? strtolower( remove_accents( (string) $package['destination']['city'] ) ) : '';
-	$es_quito = ( 'EC-P' === $state ) || ( '' === $state && strpos( $city, 'quito' ) !== false );
-	foreach ( $rates as $id => $rate ) {
-		$t = strtolower( remove_accents( $rate->get_label() ) );
-		if ( 'flat_rate' === $rate->get_method_id() ) {
-			if ( strpos( $t, 'quito' ) !== false && ! $es_quito ) { unset( $rates[ $id ] ); }
-			if ( strpos( $t, 'provincia' ) !== false && $es_quito ) { unset( $rates[ $id ] ); }
-		}
+/* ---- 1b. Entrega: campo "Retiro o envío" + cuota de envío calculada en servidor (Quito $3, resto $7, retiro $0) ---- */
+add_action( 'woocommerce_init', function () {
+	if ( ! function_exists( 'woocommerce_register_additional_checkout_field' ) ) { return; }
+	woocommerce_register_additional_checkout_field( array(
+		'id'       => 'cronica/entrega',
+		'label'    => '¿Cómo quieres recibir el libro?',
+		'location' => 'contact',
+		'type'     => 'select',
+		'required' => true,
+		'options'  => array(
+			array( 'value' => 'envio',  'label' => 'Envío por Servientrega a mi dirección (Quito $3,00 · resto del país $7,00)' ),
+			array( 'value' => 'retiro', 'label' => 'Retiro en Librería UTE, Quito (sin costo)' ),
+		),
+	) );
+} );
+
+function subsuelo_entrega_elegida() {
+	if ( function_exists( 'WC' ) && WC()->session ) {
+		$v = (string) WC()->session->get( 'subsuelo_entrega' );
+		if ( in_array( $v, array( 'envio', 'retiro' ), true ) ) { return $v; }
 	}
-	return $rates;
-}, 10, 2 );
-/* Etiquetas claras en el checkout */
-add_filter( 'woocommerce_shipping_rate_label', function ( $label, $rate ) {
-	$t = strtolower( remove_accents( $label ) );
-	if ( 'local_pickup' === $rate->get_method_id() || 'pickup_location' === $rate->get_method_id() ) { return 'Retiro en Librería UTE (sin costo)'; }
-	if ( strpos( $t, 'quito' ) !== false ) { return 'Envío a Quito por Servientrega'; }
-	if ( strpos( $t, 'provincia' ) !== false ) { return 'Envío a provincia por Servientrega'; }
-	return $label;
-}, 10, 2 );
+	return 'envio';
+}
+/* Guardar la elección en sesión cada vez que el checkout por bloques actualiza datos */
+add_action( 'woocommerce_set_additional_field_value', function ( $key, $value, $group, $wc_object ) {
+	if ( 'cronica/entrega' === $key && function_exists( 'WC' ) && WC()->session ) { WC()->session->set( 'subsuelo_entrega', (string) $value ); }
+}, 10, 4 );
+add_filter( 'woocommerce_get_default_value_for_cronica/entrega', function ( $value, $group, $wc_object ) {
+	return $value ? $value : subsuelo_entrega_elegida();
+}, 10, 3 );
+
+function subsuelo_costo_envio() {
+	if ( 'retiro' === subsuelo_entrega_elegida() ) { return 0; }
+	$state = ''; $city = '';
+	if ( function_exists( 'WC' ) && WC()->customer ) {
+		$state = (string) ( WC()->customer->get_shipping_state() ?: WC()->customer->get_billing_state() );
+		$city  = strtolower( remove_accents( (string) ( WC()->customer->get_shipping_city() ?: WC()->customer->get_billing_city() ) ) );
+	}
+	$es_quito = ( 'EC-P' === $state ) || ( '' === $state && strpos( $city, 'quito' ) !== false );
+	return $es_quito ? 3 : 7;
+}
+add_action( 'woocommerce_cart_calculate_fees', function ( $cart ) {
+	if ( is_admin() && ! defined( 'DOING_AJAX' ) ) { return; }
+	$c = subsuelo_costo_envio();
+	if ( $c > 0 ) { $cart->add_fee( 3 === $c ? 'Envío a Quito (Servientrega)' : 'Envío a provincia (Servientrega)', $c, false ); }
+}, 30 );
 
 /* ---- 2. Teléfono obligatorio (Servientrega lo exige); código postal: no se pide ---- */
 add_filter( 'woocommerce_checkout_phone_option', function () { return 'required'; } );
@@ -139,11 +160,12 @@ add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order 
 	if ( $sec ) { $order->update_meta_data( 'calle_secundaria', $sec ); }
 	if ( $url ) { $order->update_meta_data( 'comprobante_url', $url ); }
 
-	$tipo = 'provincia';
-	foreach ( $order->get_shipping_methods() as $sm ) {
-		$id = (string) $sm->get_method_id(); $t = function_exists( 'remove_accents' ) ? strtolower( remove_accents( $sm->get_name() ) ) : strtolower( $sm->get_name() );
-		if ( 'local_pickup' === $id || 'pickup_location' === $id || strpos( $t, 'retiro' ) !== false ) { $tipo = 'retiro'; }
-		elseif ( strpos( $t, 'quito' ) !== false ) { $tipo = 'quito'; }
+	$entrega = (string) $order->get_meta( '_wc_additional/cronica/entrega' );
+	if ( 'retiro' === $entrega ) { $tipo = 'retiro'; }
+	else {
+		$st = (string) ( $order->get_shipping_state() ?: $order->get_billing_state() );
+		$ci = strtolower( remove_accents( (string) ( $order->get_shipping_city() ?: $order->get_billing_city() ) ) );
+		$tipo = ( 'EC-P' === $st || ( '' === $st && strpos( $ci, 'quito' ) !== false ) ) ? 'quito' : 'provincia';
 	}
 	$order->update_meta_data( 'tipo_entrega', $tipo );
 	$order->save();
