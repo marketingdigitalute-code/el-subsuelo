@@ -23,8 +23,8 @@ add_action( 'template_redirect', function () {
 	$comprar  = trim( (string) wp_parse_url( home_url( '/comprar/' ), PHP_URL_PATH ), '/' );
 	if ( $ruta === $comprar ) { subsuelo_compra_pagina(); exit; }
 	if ( SUBSUELO_COMPRA_REDIRIGIR ) {
-		$checkout = trim( (string) wp_parse_url( wc_get_checkout_url(), PHP_URL_PATH ), '/' );
-		if ( $ruta === $checkout && empty( $_GET['clasico'] ) ) { wp_safe_redirect( home_url( '/comprar/' ) ); exit; }
+		$rutas = array( trim( (string) wp_parse_url( wc_get_checkout_url(), PHP_URL_PATH ), '/' ), 'finalizar-compra', 'checkout' );
+		if ( in_array( $ruta, $rutas, true ) && empty( $_GET['clasico'] ) ) { wp_safe_redirect( home_url( '/comprar/' ) ); exit; }
 	}
 }, 1 );
 
