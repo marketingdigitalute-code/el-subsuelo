@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
   const b = o.billing || {}, sh = (o.shipping && o.shipping.address_1) ? o.shipping : b;
   const cant = (o.line_items || []).reduce((a: number, l: any) => a + (Number(l.quantity) || 0), 0) || 1;
   const libros = (o.line_items || []).reduce((a: number, l: any) => a + Number(l.total || 0), 0);
-  const envio = Number(o.shipping_total || 0);
+  const envioWc = Number(o.shipping_total || 0);
   const metodoEnvio = norm((o.shipping_lines || []).map((s: any) => s.method_title).join(" "));
   const tipoMeta = norm(meta(o, "tipo_entrega"));
   const ciudad = norm(sh.city || "");
@@ -47,6 +47,9 @@ Deno.serve(async (req) => {
   else if (tipoMeta.includes("quito") || ciudad.includes("quito")) tipo = "quito";
   const cedula = meta(o, "cedula", "cedula_ruc", "ci");
   const nombre = `${b.first_name || ""} ${b.last_name || ""}`.trim();
+  // Regla fija: Quito $3, fuera de Quito $7, retiro $0. Si la tienda cobró otra cosa, manda la regla y se avisa en observaciones.
+  const envio = tipo === "retiro" ? 0 : tipo === "quito" ? 3 : 7;
+  const avisoEnvio = Math.abs(envioWc - envio) > 0.001 ? `[Web cobró envío $${envioWc.toFixed(2)}; en plataforma va $${envio}] ` : "";
 
   const dest: Record<string, unknown> = { mismo: true, modo: "domicilio" };
   if (tipo === "retiro") { dest.retira = nombre; dest.retiraCed = cedula; }
@@ -86,9 +89,9 @@ Deno.serve(async (req) => {
   const { error } = await sb.rpc("crear_pedido_web", {
     p_datos: {
       wcId: String(o.id), tipo, nombre, tel: b.phone || "", email: b.email || "", cant,
-      precio: cant ? Math.round((libros / cant) * 100) / 100 : 0, envio, total: Number(o.total || 0),
+      precio: cant ? Math.round((libros / cant) * 100) / 100 : 0, envio, total: Math.round((libros + envio) * 100) / 100,
       metodo: o.payment_method_title || "Transferencia", comp: meta(o, "comprobante_num", "comprobante_numero"),
-      foto, fotoUrl: foto ? "" : url, obs: o.customer_note || "", dest, revisar: true,
+      foto, fotoUrl: foto ? "" : url, obs: avisoEnvio + (o.customer_note || ""), dest, revisar: true,
     },
   });
   if (error) return new Response(error.message, { status: 500 }); // WooCommerce reintenta
