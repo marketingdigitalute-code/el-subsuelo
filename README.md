@@ -22,3 +22,13 @@ Se aloja en GitHub Pages y guarda los datos en Supabase (proyecto `el-subsuelo`)
 - El código, el precio, el valor del envío a Quito ($3), el total, las fechas y el autor los asigna el servidor.
 - Nadie puede borrar pedidos ni modificarlos por fuera de las acciones permitidas.
 - Un pedido enviado o retirado ya no se corrige ni se cancela; solo admite alertas.
+
+
+## Pedidos desde la web (cronicaelsubsuelo.com)
+
+WooCommerce envía cada pedido nuevo (webhook "Pedido creado", firmado con el secreto `WC_WEBHOOK_SECRET`) a la Edge Function `pedido-web` de Supabase (`supabase/functions/pedido-web/index.ts`). La función valida la firma, aplica las reglas fijas (libro $25, envío $3 Quito / $7 resto, retiro $0) y guarda el pedido con origen **Web** y pago sin verificar. Librería lo acepta con "Verifiqué el pago".
+
+- Webhook en WordPress: WooCommerce → Ajustes → Avanzado → Webhooks ("El Subsuelo - Pedido creado a plataforma").
+- Secreto en Supabase: Edge Functions → Secrets → `WC_WEBHOOK_SECRET` (el mismo valor que el campo Secreto del webhook).
+- Si un pedido web no aparece: revisar Edge Functions → pedido-web → Logs (401 = secreto distinto; 500 = error de datos).
+- Los pedidos creados a mano en el panel de WordPress no disparan el webhook; solo los del checkout de la tienda.
