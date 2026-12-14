@@ -101,7 +101,7 @@ add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order 
 	if ( $ced ) { $order->update_meta_data( 'cedula', $ced ); }
 	if ( $ref ) { $order->update_meta_data( 'referencia', $ref ); }
 	if ( $sec ) { $order->update_meta_data( 'calle_secundaria', $sec ); }
-	if ( $url ) { $order->update_meta_data( 'comprobante_url', $url ); $order->update_meta_data( '_cronica_drive_proof_url', $url ); }
+	if ( $url ) { $order->update_meta_data( 'comprobante_url', $url ); }
 
 	$tipo = 'provincia';
 	foreach ( $order->get_shipping_methods() as $sm ) {
@@ -113,18 +113,51 @@ add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order 
 	$order->save();
 }, 5 );
 
-/* ---- 4. Subida del comprobante en el checkout por bloques (reutiliza el AJAX a Drive del snippet "Comprobante de pago") ---- */
+/* ---- 4. Subida del comprobante: se guarda en el propio sitio (wp-content/uploads/comprobantes-subsuelo, carpeta privada) ---- */
+add_action( 'wp_ajax_subsuelo_subir_comprobante', 'subsuelo_subir_comprobante' );
+add_action( 'wp_ajax_nopriv_subsuelo_subir_comprobante', 'subsuelo_subir_comprobante' );
+function subsuelo_subir_comprobante() {
+	check_ajax_referer( 'subsuelo_comprobante', 'nonce' );
+	if ( empty( $_FILES['archivo']['tmp_name'] ) ) { wp_send_json_error( array( 'message' => 'No se recibió el comprobante.' ), 400 ); }
+	$f = $_FILES['archivo'];
+	if ( ! empty( $f['error'] ) ) { wp_send_json_error( array( 'message' => 'No se pudo leer el archivo.' ), 400 ); }
+	if ( (int) $f['size'] > 5 * 1024 * 1024 ) { wp_send_json_error( array( 'message' => 'El comprobante no puede superar 5 MB.' ), 400 ); }
+	$chk  = wp_check_filetype_and_ext( $f['tmp_name'], $f['name'] );
+	$mime = ! empty( $chk['type'] ) ? $chk['type'] : '';
+	$ext  = array( 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf' );
+	if ( ! isset( $ext[ $mime ] ) ) { wp_send_json_error( array( 'message' => 'Solo se permiten archivos JPG, PNG, WEBP o PDF.' ), 400 ); }
+	$up  = wp_upload_dir();
+	$dir = trailingslashit( $up['basedir'] ) . 'comprobantes-subsuelo';
+	if ( ! wp_mkdir_p( $dir ) ) { wp_send_json_error( array( 'message' => 'No se pudo preparar la carpeta.' ), 500 ); }
+	if ( ! file_exists( $dir . '/index.html' ) ) { file_put_contents( $dir . '/index.html', '' ); }
+	$nombre  = 'comp-' . gmdate( 'Ymd-His' ) . '-' . wp_generate_password( 16, false, false ) . '.' . $ext[ $mime ];
+	$destino = $dir . '/' . $nombre;
+	if ( ! move_uploaded_file( $f['tmp_name'], $destino ) ) { wp_send_json_error( array( 'message' => 'No se pudo guardar el archivo.' ), 500 ); }
+	chmod( $destino, 0644 );
+	$url = trailingslashit( $up['baseurl'] ) . 'comprobantes-subsuelo/' . $nombre;
+	if ( function_exists( 'WC' ) && WC()->session ) { WC()->session->set( 'subsuelo_comprobante_url', $url ); }
+	wp_send_json_success( array( 'url' => $url, 'name' => sanitize_file_name( $f['name'] ) ) );
+}
+
+/* En el panel del pedido: enlace al comprobante */
+add_action( 'woocommerce_admin_order_data_after_billing_address', function ( $order ) {
+	$url = $order->get_meta( 'comprobante_url' );
+	if ( $url ) { echo '<p><strong>Comprobante de pago:</strong> <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">Ver comprobante</a></p>'; }
+	$ced = $order->get_meta( 'cedula' ); $ref = $order->get_meta( 'referencia' ); $sec = $order->get_meta( 'calle_secundaria' ); $tipo = $order->get_meta( 'tipo_entrega' );
+	if ( $ced || $ref ) { echo '<p>' . ( $ced ? '<strong>Cédula:</strong> ' . esc_html( $ced ) . '<br>' : '' ) . ( $sec ? '<strong>Calle secundaria:</strong> ' . esc_html( $sec ) . '<br>' : '' ) . ( $ref ? '<strong>Referencia:</strong> ' . esc_html( $ref ) . '<br>' : '' ) . ( $tipo ? '<strong>Entrega:</strong> ' . esc_html( $tipo ) : '' ) . '</p>'; }
+}, 5 );
+
 add_action( 'wp_footer', function () {
 	if ( is_admin() ) { return; }
-	// Se imprime en todo el sitio; el script solo actúa si encuentra el campo del comprobante (solo existe en el checkout).
 	$ajax = esc_url( admin_url( 'admin-ajax.php' ) );
-	$nonce = wp_create_nonce( 'cronica_upload_proof' );
+	$nonce = wp_create_nonce( 'subsuelo_comprobante' );
 	?>
 <style>
 .cronica-proof{margin:18px 0 6px;padding:18px 20px;border:1px solid #d9cdbd;border-radius:12px;background:#fffaf2;color:#241b16}
 .cronica-proof h3{margin:0 0 6px;font-size:20px}.cronica-proof p{margin:0 0 10px;color:#51463e;font-size:14px}
 .cronica-proof input[type=file]{display:block;width:100%;padding:10px;border:1px solid #bcae9b;border-radius:7px;background:#fff}
 .cronica-proof .st{display:block;margin-top:8px;font-weight:600;font-size:14px}.cronica-proof .ok{color:#24713b}.cronica-proof .bad{color:#a12626}
+.cronica-proof img.prev{display:block;max-width:220px;max-height:160px;margin-top:10px;border-radius:8px;border:1px solid #d9cdbd}
 .wc-block-components-address-form__postcode{display:none!important}
 .wc-block-components-address-form__cronica-comprobante_url{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important}
 </style>
@@ -137,17 +170,18 @@ add_action( 'wp_footer', function () {
     var h=hiddenInput(); if(!h || document.getElementById('cronica-proof-box')) return;
     var wrap=h.closest('.wc-block-components-text-input')||h.parentElement;
     var box=document.createElement('div'); box.className='cronica-proof'; box.id='cronica-proof-box';
-    box.innerHTML='<h3>Comprobante de pago</h3><p>Transfiere a la cuenta de Librería UTE (Banco Pichincha, ahorros 2216258624, RUC 1792928702001) y sube aquí la foto o PDF del comprobante.</p><input type="file" id="cronica-proof-file" accept="image/jpeg,image/png,application/pdf"><span class="st" id="cronica-proof-st"></span>';
+    box.innerHTML='<h3>Comprobante de pago</h3><p>Transfiere a la cuenta de Librería UTE (Banco Pichincha, ahorros 2216258624, RUC 1792928702001) y sube aquí la foto o PDF del comprobante.</p><input type="file" id="cronica-proof-file" accept="image/jpeg,image/png,image/webp,application/pdf"><span class="st" id="cronica-proof-st"></span>';
     wrap.parentElement.insertBefore(box, wrap);
     var inp=box.querySelector('#cronica-proof-file'), st=box.querySelector('#cronica-proof-st');
     inp.addEventListener('change',function(){
-      var f=inp.files&&inp.files[0]; setHidden(''); if(!f) return;
+      var f=inp.files&&inp.files[0]; setHidden(''); var old=box.querySelector('img.prev'); if(old) old.remove(); if(!f) return;
       if(f.size>5*1024*1024){ inp.value=''; st.className='st bad'; st.textContent='El comprobante no puede superar 5 MB.'; return; }
-      var fd=new FormData(); fd.append('action','cronica_upload_proof'); fd.append('nonce',NONCE); fd.append('proof',f,f.name);
+      var fd=new FormData(); fd.append('action','subsuelo_subir_comprobante'); fd.append('nonce',NONCE); fd.append('archivo',f,f.name);
       inp.disabled=true; st.className='st ok'; st.textContent='Guardando comprobante…';
       fetch(AJAX,{method:'POST',credentials:'same-origin',body:fd}).then(function(r){return r.json();}).then(function(r){
         if(!r||!r.success||!r.data||!r.data.url) throw new Error(r&&r.data&&r.data.message?r.data.message:'No se pudo guardar el comprobante.');
         setHidden(r.data.url); st.className='st ok'; st.textContent='Comprobante guardado: '+(r.data.name||f.name);
+        if(/^image\//.test(f.type)){ var im=document.createElement('img'); im.className='prev'; im.alt='Vista previa'; im.src=URL.createObjectURL(f); box.appendChild(im); }
       }).catch(function(e){ inp.value=''; st.className='st bad'; st.textContent=e.message||'No se pudo guardar el comprobante.'; }).finally(function(){ inp.disabled=false; });
     });
   }
