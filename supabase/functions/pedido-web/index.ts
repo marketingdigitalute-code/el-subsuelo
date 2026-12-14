@@ -57,7 +57,12 @@ Deno.serve(async (req) => {
     });
   }
 
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  let clave = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!clave) { // proyectos con claves nuevas: SUPABASE_SECRET_KEYS = {"default":"sb_secret_..."}
+    try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); clave = k.default ?? Object.values(k)[0] ?? ""; } catch (_) { /* sin clave */ }
+  }
+  if (!clave) return new Response("falta la clave de servicio", { status: 500 });
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, clave, { auth: { persistSession: false } });
 
   // Comprobante: si el cliente subió un archivo en el sitio, se copia al almacenamiento privado de la plataforma.
   let foto: string | null = null;
