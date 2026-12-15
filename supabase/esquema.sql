@@ -119,6 +119,7 @@ begin
     if est <> 'aceptado' or tipo = 'retiro' then raise exception 'Este pedido no está listo para enviarse.'; end if;
     if coalesce(trim(p_datos->>'guia'),'') = '' then raise exception 'Escribe el número de guía de Servientrega.'; end if;
     d := jsonb_set(d, '{guia}', to_jsonb(trim(p_datos->>'guia'))); nuevo := 'enviado';
+    if coalesce(p_datos->>'guiaFoto','') ~ '^guias/[0-9]{4}/[0-9a-f-]{36}\.[a-z0-9]{1,5}$' then d := jsonb_set(d, '{guiaFoto}', to_jsonb(p_datos->>'guiaFoto')); end if;
   elsif p_accion = 'listo' then
     if est <> 'aceptado' or tipo <> 'retiro' then raise exception 'Este pedido no está por alistar.'; end if; nuevo := 'listo';
   elsif p_accion = 'retirado' then
