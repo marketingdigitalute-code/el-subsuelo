@@ -144,6 +144,7 @@ input[readonly]{color:var(--muted);background:var(--raise)}
 .cpb{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:2px 7px;cursor:pointer;font-size:12px;line-height:1.4}.cpb:hover{color:var(--amber);border-color:var(--amber)}.cpb.ok{color:var(--ok);border-color:var(--ok)}
 .dlg>*{grid-column:1/-1}.aviso{background:var(--bad-bg);border:1px solid var(--bad);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 4px}
 .compr{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;margin-top:4px}.compr span{color:var(--text);min-width:0}.compr i{font-style:normal;color:var(--muted);margin-right:5px;font-size:12px;text-transform:uppercase;letter-spacing:.4px}.compr .ml{overflow-wrap:anywhere}
+.btn.son{margin-bottom:8px;width:100%}.btn.son.si{border-color:var(--ok,#3fae6b);color:var(--ok,#3fae6b)}.btn.son.pend{border-color:var(--amber);color:var(--amber);animation:latido 1.6s ease-in-out infinite}@keyframes latido{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.btn.son.pend{animation:none}}
 </style>
 </head>
 <body>
@@ -196,7 +197,7 @@ function nav(){const nA=alertas().length,enLib=vista==='libreria';
     ['v','exportar','Exportar a Excel','Excel',I.descarga,'',vista==='exportar','hm']];
   if(esAdmin())M.push(['v','reportes','Reportes','Reportes',I.graf,'',vista==='reportes'],['v','accesos','Accesos','Accesos',I.llave,[...S.perfiles.values()].filter(x=>!x.activo).length,vista==='accesos','hm']);
   $('#nav').innerHTML=M.map(([a,k,t,c,i,b,on,cls])=>`<button type="button" data-${a}="${k}" class="${on?'on':''} ${cls||''}">${i}<span class="lg">${t}</span><span class="sh">${c}</span>${b?`<span class="n">${b}</span>`:''}</button>`).join('');
-  $('#yo').innerHTML=S.yo?`<b>${esc(S.yo.nombre)}</b><span>${ROL[S.yo.rol]}</span><button class="btn sm" data-a="salir" type="button">Cerrar sesión</button>`:'';}
+  $('#yo').innerHTML=S.yo?`<b>${esc(S.yo.nombre)}</b><span>${ROL[S.yo.rol]}</span><button class="btn sm son ${SON.on&&sonListo()?'si':SON.on?'pend':''}" data-a="sonido" type="button" title="Suena 3 veces cuando entra un pedido que no ingresaste tú">${!SON.on?'🔕 Sonido apagado':sonListo()?'🔔 Sonido activo':'🔔 Toca para activar sonido'}</button><button class="btn sm" data-a="salir" type="button">Cerrar sesión</button>`:'';}
 function render(){if(!esAdmin()&&(vista==='reportes'||vista==='accesos'))vista='inicio';nav();({inicio:vInicio,nuevo:vNuevo,libreria:vLib,alertas:vAlertas,reportes:vRep,accesos:vAccesos,exportar:vExport})[vista]()}
 function ir(v){vista=v;if(v!=='nuevo'){D=null;ultimo=null}render();$('#col').scrollTop=0}
 const recibeNom=p=>p.tipo==='retiro'?(p.dest.mismo===false&&p.dest.retira?p.dest.retira:p.dest.mismo===false?p.nombre:(p.dest.retira&&!('mismo' in p.dest)?p.dest.retira:p.nombre)):p.dest.modo==='agencia'?(p.dest.retira||p.nombre):p.dest.mismo?p.nombre:p.dest.dNombre;
@@ -501,6 +502,7 @@ document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
   if(k==='otro'){ultimo=null;D=null;render();return}
   if(k==='salir'){await sb.auth.signOut();location.reload();return}
+  if(k==='sonido'){sonCtx();if(SON.on&&!sonListo()){setTimeout(()=>{campana(1);nav()},150);return}SON.on=!SON.on;try{localStorage.setItem('subsuelo_sonido',SON.on?'si':'no')}catch(e){}if(SON.on)setTimeout(()=>campana(1),150);nav();toast(SON.on?'Sonido de pedidos activado':'Sonido de pedidos apagado');return}
   if(k==='excel'){excel();return}
   if(k==='xlsx'){if(!xD||!xH||xD>xH){toast('Elige las fechas Desde y Hasta');return}exportarExcel(xD,xH);return}
   if(k==='precio'){const pr=+$('#aPrecio').value;if(!(pr>0)){toast('Escribe un precio mayor a cero');return}const r=await sb.from('config').update({precio:pr}).eq('id',1).select();if(r.error||!r.data.length)toast(r.error?msgE(r.error):'Tu rol no permite esta acción.');else{S.precio=pr;toast('Precio guardado')}return}
@@ -521,11 +523,28 @@ const cargar={
   perfiles:async()=>{const r=await todo('perfiles','nombre');S.perfiles=new Map(r.map(x=>[x.id,x]));const yo=S.perfiles.get(S.yo.id);if(!yo||!yo.activo){location.reload();return}S.yo=yo},
   config:async()=>{const r=chk(await sb.from('config').select('precio').eq('id',1).maybeSingle());S.precio=r?+r.precio:0}
 };
+/* ---------- SONIDO DE PEDIDO NUEVO ---------- */
+const SON={ctx:null,on:(()=>{try{return localStorage.getItem('subsuelo_sonido')!=='no'}catch(e){return true}})(),tit:null};
+function sonCtx(){try{if(!SON.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;SON.ctx=new A()}if(SON.ctx.state==='suspended')SON.ctx.resume().catch(()=>{})}catch(e){}return SON.ctx}
+const sonListo=()=>!!(SON.ctx&&SON.ctx.state==='running');
+function campana(veces=3){
+  const c=sonCtx();if(!c||!SON.on)return;const t0=c.currentTime+.05;
+  for(let i=0;i<veces;i++){const t=t0+i*1.1;[[880,0],[1318.5,.18]].forEach(([f,d])=>{
+    const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.9);
+    o.connect(g).connect(c.destination);o.start(t+d);o.stop(t+d+.95)})}
+}
+function avisoNuevo(d){
+  campana(3);toast('🔔 Nuevo pedido '+d.cod+' · '+(d.nombre||''));
+  if(document.hidden&&!SON.tit){const base=document.title;let k=0;SON.tit=setInterval(()=>{document.title=(k++%2)?base:'🔔 Nuevo pedido';},1000);
+    const parar=()=>{if(!document.hidden){clearInterval(SON.tit);SON.tit=null;document.title=base;document.removeEventListener('visibilitychange',parar)}};document.addEventListener('visibilitychange',parar)}
+}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{const antes=sonListo();sonCtx();if(!antes)setTimeout(()=>{if(S.yo)nav()},150)},{passive:true}));
 function tiempoReal(){let primera=true;
-  sb.channel('subsuelo').on('postgres_changes',{event:'*',schema:'public',table:'pedidos'},p=>{if(p.eventType==='DELETE')return;const d=p.new.datos,nuevo=!S.pedidos.some(x=>x.cod===d.cod);poner(d,true);if(nuevo&&d.creadoPor!==S.yo.id)toast('Nuevo pedido '+d.cod);refrescar()})
+  sb.channel('subsuelo').on('postgres_changes',{event:'*',schema:'public',table:'pedidos'},p=>{if(p.eventType==='DELETE')return;const d=p.new.datos,nuevo=!S.pedidos.some(x=>x.cod===d.cod);poner(d,true);if(nuevo&&d.creadoPor!==S.yo.id)avisoNuevo(d);refrescar()})
     .on('postgres_changes',{event:'*',schema:'public',table:'perfiles'},()=>cargar.perfiles().then(()=>refrescar()).catch(()=>{}))
     .on('postgres_changes',{event:'*',schema:'public',table:'config'},()=>cargar.config().catch(()=>{}))
-    .subscribe(st=>{if(st==='SUBSCRIBED'){if(!primera)Promise.all([cargar.pedidos(),cargar.perfiles()]).then(()=>refrescar()).catch(()=>{});primera=false}});
+    .subscribe(st=>{if(st==='SUBSCRIBED'){if(!primera){const ya=new Set(S.pedidos.map(x=>x.cod));Promise.all([cargar.pedidos(),cargar.perfiles()]).then(()=>{const n=S.pedidos.filter(x=>!ya.has(x.cod)&&x.creadoPor!==S.yo.id);if(n.length)avisoNuevo(n[n.length-1]);refrescar()}).catch(()=>{})}primera=false}});
 }
 function puerta(html){let p=$('#puerta');if(!p){p=document.createElement('div');p.id='puerta';document.body.appendChild(p)}
   p.innerHTML=`<div class="card"><div class="marca"><i>EL</i><b>Subsuelo</b></div>${html}</div>`;$('#app').hidden=true;return p}
