@@ -52,6 +52,8 @@ begin
   end if;
   if coalesce(trim(p_datos->>'metodo'),'') = '' then raise exception 'Falta el método de pago.'; end if;
   if coalesce(p_datos->>'origen','') not in ('pauta','presencial') then raise exception 'Elige el origen: pauta o compra presencial.'; end if;
+  if length(regexp_replace(coalesce(p_datos->>'cedula',''),'\D','','g')) not in (10,13) then raise exception 'Escribe la cédula (10 números) o RUC (13 números) del comprador.'; end if;
+  if coalesce(p_datos->>'email','') !~ '^[^\s@]+@[^\s@]+\.[^\s@]{2,}$' then raise exception 'Escribe un correo válido del comprador.'; end if;
 
   v_cod := case v_tipo when 'retiro' then 'RET' when 'quito' then 'UIO' else 'PRV' end
            || '-' || to_char(now() at time zone 'America/Guayaquil', 'DDMM')
@@ -59,6 +61,7 @@ begin
   d := jsonb_build_object(
     'cod', v_cod, 'tipo', v_tipo, 'estado', 'ingresado', 'origen', p_datos->>'origen',
     'nombre', trim(p_datos->>'nombre'), 'tel', trim(p_datos->>'tel'), 'cant', v_cant,
+    'cedula', regexp_replace(p_datos->>'cedula','\D','','g'), 'email', lower(trim(p_datos->>'email')),
     'precio', v_precio, 'envio', v_env, 'total', v_cant * v_precio + v_env,
     'metodo', p_datos->>'metodo', 'comp', coalesce(p_datos->>'comp',''), 'foto', p_datos->'foto',
     'obs', coalesce(p_datos->>'obs',''), 'dest', coalesce(p_datos->'dest','{}'::jsonb),
@@ -93,7 +96,7 @@ begin
     if not lib and not (est = 'ingresado' and d->>'creadoPor' = uid::text) then raise exception 'Solo la librería o el administrador corrigen este pedido.'; end if;
     if est in ('enviado','retirado','cancelado') then raise exception 'Un pedido enviado, retirado o cancelado ya no se corrige.'; end if;
     d := d || coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(p_datos) e
-                        where e.key in ('nombre','tel','cant','metodo','comp','obs','dest','foto')), '{}'::jsonb);
+                        where e.key in ('nombre','tel','cant','metodo','comp','obs','dest','foto','cedula','email')), '{}'::jsonb);
     v_cant := (d->>'cant')::int;
     if v_cant is null or v_cant < 1 then raise exception 'La cantidad de libros debe ser mayor a cero.'; end if;
     if coalesce(trim(d->>'nombre'),'') = '' or coalesce(trim(d->>'tel'),'') = '' then raise exception 'Faltan el nombre o el teléfono del comprador.'; end if;

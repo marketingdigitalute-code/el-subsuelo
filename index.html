@@ -143,6 +143,7 @@ input[readonly]{color:var(--muted);background:var(--raise)}
 .cp{display:inline-flex;align-items:center;gap:8px;max-width:100%}.cp>span{overflow-wrap:anywhere}
 .cpb{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:2px 7px;cursor:pointer;font-size:12px;line-height:1.4}.cpb:hover{color:var(--amber);border-color:var(--amber)}.cpb.ok{color:var(--ok);border-color:var(--ok)}
 .dlg>*{grid-column:1/-1}.aviso{background:var(--bad-bg);border:1px solid var(--bad);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 4px}
+.compr{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;margin-top:4px}.compr span{color:var(--text);min-width:0}.compr i{font-style:normal;color:var(--muted);margin-right:5px;font-size:12px;text-transform:uppercase;letter-spacing:.4px}.compr .ml{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -167,7 +168,7 @@ const fT=t=>t?new Date(t).toLocaleString('es-EC',{day:'2-digit',month:'2-digit',
 const dia=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const dur=ms=>ms==null||isNaN(ms)?'—':ms<36e5?Math.max(1,Math.round(ms/6e4))+' min':ms<1728e5?(ms/36e5).toFixed(ms<36e6?1:0).replace('.',',')+' h':(ms/864e5).toFixed(1).replace('.',',')+' días';
 const ic=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const I={home:ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'),mas:ic('<path d="M12 5v14M5 12h14"/>'),caja:ic('<path d="M3 8l9-5 9 5-9 5-9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>'),graf:ic('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),camion:ic('<path d="M2 7h11v9H2zM13 10h4l4 3v3h-8z"/><circle cx="6.5" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>'),tienda:ic('<path d="M4 10v10h16V10"/><path d="M2 10l2-6h16l2 6c0 1.5-1.5 2.5-3.3 2.5S15.3 11.5 15.3 10c0 1.5-1.5 2.5-3.3 2.5S8.7 11.5 8.7 10c0 1.5-1.5 2.5-3.4 2.5S2 11.5 2 10z"/>'),pin:ic('<path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'),alerta:ic('<path d="M12 4l9.500 16h-19z"/><path d="M12 10v4.500M12 17.500v.5"/>'),libro:ic('<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>'),reloj:ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>')};
+const I={descarga:ic('<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>'),home:ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'),mas:ic('<path d="M12 5v14M5 12h14"/>'),caja:ic('<path d="M3 8l9-5 9 5-9 5-9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>'),graf:ic('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),camion:ic('<path d="M2 7h11v9H2zM13 10h4l4 3v3h-8z"/><circle cx="6.5" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>'),tienda:ic('<path d="M4 10v10h16V10"/><path d="M2 10l2-6h16l2 6c0 1.5-1.5 2.5-3.3 2.5S15.3 11.5 15.3 10c0 1.5-1.5 2.5-3.3 2.5S8.7 11.5 8.7 10c0 1.5-1.5 2.5-3.4 2.5S2 11.5 2 10z"/>'),pin:ic('<path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'),alerta:ic('<path d="M12 4l9.500 16h-19z"/><path d="M12 10v4.500M12 17.500v.5"/>'),libro:ic('<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>'),reloj:ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>')};
 I.check=ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>');I.llave=ic('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>');
 const PROV=['Azuay','Bolívar','Cañar','Carchi','Chimborazo','Cotopaxi','El Oro','Esmeraldas','Galápagos','Guayas','Imbabura','Loja','Los Ríos','Manabí','Morona Santiago','Napo','Orellana','Pastaza','Pichincha','Santa Elena','Santo Domingo de los Tsáchilas','Sucumbíos','Tungurahua','Zamora Chinchipe'];
 const QUITO=3,FUERA=7,LUGAR='Editorial UTE';
@@ -191,11 +192,12 @@ function nav(){const nA=alertas().length,enLib=vista==='libreria';
     ['nv','ingresado','Librería','Librería',I.caja,cuenta('ingresado'),enLib&&filtro==='ingresado'],
     ['nv','prep','Por enviar','Por enviar',I.reloj,cuenta('aceptado')+cuenta('listo'),enLib&&filtro==='prep','sub hm'],
     ['nv','fin','Enviados','Enviados',I.check,'',enLib&&filtro==='fin','sub hm'],
-    ['v','alertas','Alertas','Alertas',I.alerta,nA,vista==='alertas','sub rj']];
+    ['v','alertas','Alertas','Alertas',I.alerta,nA,vista==='alertas','sub rj'],
+    ['v','exportar','Exportar a Excel','Excel',I.descarga,'',vista==='exportar','hm']];
   if(esAdmin())M.push(['v','reportes','Reportes','Reportes',I.graf,'',vista==='reportes'],['v','accesos','Accesos','Accesos',I.llave,[...S.perfiles.values()].filter(x=>!x.activo).length,vista==='accesos','hm']);
   $('#nav').innerHTML=M.map(([a,k,t,c,i,b,on,cls])=>`<button type="button" data-${a}="${k}" class="${on?'on':''} ${cls||''}">${i}<span class="lg">${t}</span><span class="sh">${c}</span>${b?`<span class="n">${b}</span>`:''}</button>`).join('');
   $('#yo').innerHTML=S.yo?`<b>${esc(S.yo.nombre)}</b><span>${ROL[S.yo.rol]}</span><button class="btn sm" data-a="salir" type="button">Cerrar sesión</button>`:'';}
-function render(){if(!esAdmin()&&(vista==='reportes'||vista==='accesos'))vista='inicio';nav();({inicio:vInicio,nuevo:vNuevo,libreria:vLib,alertas:vAlertas,reportes:vRep,accesos:vAccesos})[vista]()}
+function render(){if(!esAdmin()&&(vista==='reportes'||vista==='accesos'))vista='inicio';nav();({inicio:vInicio,nuevo:vNuevo,libreria:vLib,alertas:vAlertas,reportes:vRep,accesos:vAccesos,exportar:vExport})[vista]()}
 function ir(v){vista=v;if(v!=='nuevo'){D=null;ultimo=null}render();$('#col').scrollTop=0}
 const recibeNom=p=>p.tipo==='retiro'?(p.dest.mismo===false&&p.dest.retira?p.dest.retira:p.dest.mismo===false?p.nombre:(p.dest.retira&&!('mismo' in p.dest)?p.dest.retira:p.nombre)):p.dest.modo==='agencia'?(p.dest.retira||p.nombre):p.dest.mismo?p.nombre:p.dest.dNombre;
 const recibeTel=p=>p.tipo!=='retiro'&&!p.dest.mismo&&p.dest.dTel?p.dest.dTel:p.tel;
@@ -242,7 +244,7 @@ function vNuevo(){
   const ed=D.editCod;
   $('#main').innerHTML=`<div><h2>${ed?'Corrección':'Nuevo pedido'}</h2><h1 style="margin-top:10px">${ed?'Corregir '+esc(ed):'Ingresar pedido'}</h1></div>
   <form id="fN" class="dos" novalidate><div style="display:grid;gap:20px">
-    <section class="card"><div class="paso"><b>1</b><h3>Comprador</h3></div><div class="form">${fld('nombre','Nombre y apellido',{req:1})}${fld('tel','Teléfono / WhatsApp',{req:1,t:'tel',c:'w3'})}${fld('cant','Libros',{req:1,t:'number',min:1,step:1,c:'w3'})}</div></section>
+    <section class="card"><div class="paso"><b>1</b><h3>Comprador</h3></div><div class="form">${fld('nombre','Nombre y apellido',{req:1})}${fld('tel','Teléfono / WhatsApp',{req:1,t:'tel',c:'w3'})}${fld('cant','Libros',{req:1,t:'number',min:1,step:1,c:'w3'})}${fld('cedC','Cédula o RUC del comprador',{req:1,c:'w4'})}${fld('email','Correo del comprador',{req:1,t:'email',c:'w8'})}</div></section>
     <section class="card"><div class="paso"><b>2</b><h3>Entrega</h3></div><div class="ops" id="ops">${Object.entries(TIPOS).map(([k,v])=>`<button type="button" data-tipo="${k}" class="${D.tipo===k?'on':''}"${ed&&D.tipo!==k?' disabled':''}>${v.ico}<b>${v.t}</b><small>${v.d}</small></button>`).join('')}</div><div id="bEnt" style="display:grid;gap:18px">${bloqueEntrega()}</div></section>
     <section class="card"><div class="paso"><b>3</b><h3>Pago recibido</h3></div><div class="form">${fld('origen','Origen del pedido',{req:1,sel:['Pauta','Compra presencial'],c:'w4'})}${fld('metodo','Método',{req:1,sel:['Transferencia','Depósito','Efectivo','Tarjeta'],c:'w4'})}${fld('comp','N.º de comprobante',{c:'w4'})}<label class="fld w4" for="foto"><span>Foto del comprobante</span><input id="foto" type="file" accept="image/*,application/pdf"></label>${fld('obs','Observaciones (opcional)',{area:1,c:'w12'})}</div><p class="err" id="eDup"></p></section>
   </div>
@@ -257,7 +259,9 @@ function vNuevo(){
   f.addEventListener('input',e=>{const t=e.target;if(t.id==='mismo'){D.mismo=t.checked;$('#bEnt').innerHTML=bloqueEntrega();return}if(t.dataset.d!==undefined){D[t.id]=t.value;calc()}});
   f.addEventListener('click',e=>{const b=e.target.closest('[data-tipo],[data-modo]');if(!b||b.disabled)return;if(b.dataset.tipo){D.tipo=b.dataset.tipo;$$('[data-tipo]',f).forEach(x=>x.classList.toggle('on',x===b))}else D.modo=b.dataset.modo;$('#bEnt').innerHTML=bloqueEntrega();calc()});
   f.addEventListener('submit',async e=>{e.preventDefault();const{c,e:env}=calc(),v=k=>String(D[k]??'').trim(),falta=[],need=(k,l)=>{if(!v(k))falta.push(l)};
-    need('nombre','nombre');need('tel','teléfono');if(c<1)falta.push('cantidad');
+    need('nombre','nombre');need('tel','teléfono');need('cedC','cédula o RUC');need('email','correo');if(c<1)falta.push('cantidad');
+    const cdg=v('cedC').replace(/\D/g,'');if(v('cedC')&&!(cdg.length===10||cdg.length===13))falta.push('cédula o RUC válida (10 o 13 números)');
+    if(v('email')&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')))falta.push('correo válido');
     if(D.tipo==='retiro'){if(!D.mismo)need('retira','quién retira');need('retiraCed','cédula de quien retira')}
     if(D.tipo!=='retiro'){if(D.tipo==='provincia'){need('provincia','provincia');need('ciudad','ciudad')}
       if(D.modo==='agencia'){need('agencia','agencia');need('retira','quién retira');need('retiraCed','cédula de quien retira')}
@@ -266,7 +270,7 @@ function vNuevo(){
     if(falta.length){$('#eN').textContent='Falta: '+falta.join(', ')+'.';return}
     const dest={};for(const k of['mismo','dNombre','dTel','cedula','tel2','modo','provincia','ciudad','parroquia','calle','numero','secundaria','edificio','ref','indic','agencia','retira','retiraCed'])if(D[k]!==undefined&&D[k]!=='')dest[k]=typeof D[k]==='string'?D[k].trim():D[k];
     if(D.tipo==='quito'){dest.provincia='Pichincha';dest.ciudad='Quito'}
-    const base={nombre:v('nombre'),tel:v('tel'),cant:c,precio:S.precio,envio:env,total:c*S.precio+env,metodo:v('metodo'),comp:v('comp'),tipo:D.tipo,obs:v('obs'),dest,origen:v('origen')==='Pauta'?'pauta':'presencial'};
+    const base={nombre:v('nombre'),tel:v('tel'),cedula:v('cedC').replace(/\D/g,''),email:v('email').toLowerCase(),cant:c,precio:S.precio,envio:env,total:c*S.precio+env,metodo:v('metodo'),comp:v('comp'),tipo:D.tipo,obs:v('obs'),dest,origen:v('origen')==='Pauta'?'pauta':'presencial'};
     const btn=$('button[type=submit]',f);btn.disabled=true;btn.textContent='Guardando…';
     try{const file=$('#foto').files[0];if(file)base.foto=await subir(file);
       if(ed){poner(chk(await sb.rpc('accion_pedido',{p_cod:ed,p_accion:'editar',p_datos:base})),true);D=null;ir('libreria');toast(ed+' corregido');return}
@@ -297,11 +301,12 @@ const tipoLargo=p=>p.tipo==='quito'?'Envío local':p.tipo==='provincia'?'Envío 
 const hero=p=>`<div class="hero"><div><b class="num">${p.cant}</b><span>${p.cant===1?'libro':'libros'}</span></div><div class="t-${p.tipo}">${TIPOS[p.tipo].ico}<b>${tipoLargo(p)}</b><span>${esc(lugarDet(p))}</span></div><div><b class="num">${usd(p.total)}</b><span>pagado</span></div></div>`;
 const pagoMini=p=>`<div class="pagomini"><span>${esc(p.metodo||'')}</span>${p.wcId?`<span>Web #${esc(p.wcId)}</span>`:''}<span>${p.comp?'N.º '+esc(p.comp):'<i class="bad">Sin número</i>'}</span>${p.foto?`<button class="lnk" data-a="foto" data-c="${p.cod}" type="button">Ver foto</button>`:p.fotoUrl?`<a class="lnk" href="${esc(p.fotoUrl)}" target="_blank" rel="noopener">Ver foto</a>`:'<i class="bad">Sin foto</i>'}</div>`;
 const entregaA=p=>`<div class="entrega"><span>Entregar solo a</span><b>${esc(recibeNom(p))}</b><span class="num">${p.dest.retiraCed?'C.I. '+esc(p.dest.retiraCed):'<span class="bad">Sin cédula registrada</span>'} · pedir cédula al retirar</span></div>`;
+const cedC=p=>p.cedula||(p.dest||{}).cedula||(p.dest||{}).retiraCed||'',mailC=p=>p.email||'';
 function tarjeta(p){const can=p.estado==='cancelado',a=al(p);
   const okb=!a&&fin(p)?`<div class="okban">${I.check}<span><b>${p.tipo==='retiro'?'Retirado':'Enviado'}</b> · ${fT(p.t.enviado||p.t.retirado)}${p.tipo==='retiro'?' · lo recibió '+esc(recibeNom(p)):p.guia?' · guía '+esc(p.guia):''}</span></div>`:'';
   return`<article class="ped ${a?'al':okb?'hecho':''}">${okb}${a?`<div class="alban">${I.alerta}<span><b>Alerta</b> · ${esc(a.txt)}<small> · ${fT(a.t)}</small></span></div>`:''}
   <div><div class="cab"><span class="cod">${esc(p.cod)}</span>${orgBadge(p)}<span class="mut" style="font-size:12.5px">${fT(p.t.ingresado)}</span></div>
-  ${hero(p)}${pagoMini(p)}${p.tipo==='retiro'&&!can&&p.estado!=='retirado'?entregaA(p):''}<div><div class="nom">${esc(p.nombre)}</div><span class="mut" style="font-size:13.5px">${esc(p.tel)}${p.guia?' · guía '+esc(p.guia):''}</span></div></div>
+  ${hero(p)}${pagoMini(p)}${p.tipo==='retiro'&&!can&&p.estado!=='retirado'?entregaA(p):''}<div><div class="nom">${esc(p.nombre)}</div><div class="compr"><span><i>C.I./RUC</i>${esc(cedC(p)||'—')}</span><span><i>Tel.</i>${esc(p.tel)}</span><span class="ml"><i>Correo</i>${esc(mailC(p)||'—')}</span></div>${p.guia?`<span class="mut" style="font-size:13.5px">Guía ${esc(p.guia)}</span>`:''}</div></div>
   <div>${can?`<span class="estado mut">Cancelado el ${fD(p.t.cancelado)}${p.motivo?' · '+esc(p.motivo):''}</span>`:linea(p)}</div>
   <div><div class="acts">${accionPrincipal(p)}${esLib()&&p.estado==='ingresado'?'':`<button class="btn" data-a="detalle" data-c="${p.cod}" type="button">Ver pedido</button>`}${can?'':a?(esLib()?`<button class="btn" data-a="resolver" data-c="${p.cod}" type="button">${I.check}Alerta resuelta</button>`:''):`<button class="btn" data-a="alerta" data-c="${p.cod}" type="button">${I.alerta}Reportar alerta</button>`}${!can&&!fin(p)&&esLib()?`<button class="btn txt rojo" data-a="cancelar" data-c="${p.cod}" type="button">Cancelar pedido</button>`:''}</div></div></article>`;
 }
@@ -338,7 +343,7 @@ function detalle(p,modo='ver'){
     :env?`<label class="fld" for="guiaIn" style="flex:1 1 240px"><span>Número de guía de Servientrega <i>*</i></span><input id="guiaIn" placeholder="Escríbelo cuando generes la guía"></label><button class="btn pri" style="align-self:flex-end" data-a="enviar" data-c="${p.cod}" type="button">Marcar como enviado</button>`
     :`${accionPrincipal(p)}${!fin(p)&&(esLib()||propio(p))?`<button class="btn" data-a="editar" data-c="${p.cod}" type="button">Corregir datos</button>`:''}${a?(esLib()?`<button class="btn" data-a="resolver" data-c="${p.cod}" type="button">Resolver alerta</button>`:''):`<button class="btn" data-a="alerta" data-c="${p.cod}" type="button">Marcar con alerta</button>`}${!fin(p)&&esLib()?`<button class="btn txt rojo" style="margin-left:auto" data-a="cancelar" data-c="${p.cod}" type="button">Cancelar pedido</button>`:''}`;
   const sEnvio=`<section ${rev||env?'style="grid-column:1/-1"':''}><div class="acts" style="justify-content:space-between"><h2>${p.tipo==='retiro'?'Datos del retiro':'Datos para Servientrega'}</h2>${p.tipo!=='retiro'?`<button class="btn sm" data-a="copiar" data-c="${p.cod}" type="button">Copiar datos</button>`:''}</div><div class="filas">${fe.map(([l,v])=>`<div><span>${l}</span><span class="cp"><span>${esc(v)}</span>${p.tipo!=='retiro'?`<button class="cpb" type="button" data-copy="${esc(v)}" title="Copiar ${esc(l)}">${I.copy||'⧉'}</button>`:''}</span></div>`).join('')}${p.obs?`<div><span>Observaciones</span><span>${esc(p.obs)}</span></div>`:''}</div></section>`;
-  const sPago=`<section ${rev?'style="grid-column:1/-1"':''}><h2>Pago${rev?' · confirma la transferencia antes de aceptar':''}</h2>${rev&&(p.foto||p.fotoUrl)?`<div class="fotobox" id="fotoBox" data-c="${p.cod}"><span class="mut">Cargando comprobante…</span></div>`:''}<div class="filas"><div><span>Origen</span><span>${esc(orgTxt(p))}${p.wcId?' · pedido web #'+esc(p.wcId):''}</span></div><div><span>Método</span><span>${esc(p.metodo)}</span></div><div><span>Comprobante</span><span>${esc(p.comp||'Sin número')}</span></div><div><span>Foto</span><span>${p.foto?`<button class="lnk" data-a="foto" data-c="${p.cod}" type="button">Ver comprobante</button>`:p.fotoUrl?`<a class="lnk" href="${esc(p.fotoUrl)}" target="_blank" rel="noopener">Ver comprobante (web)</a>`:'<span class="bad">No adjunta</span>'}</span></div>${p.guia?`<div><span>Guía Servientrega</span><span class="num">${esc(p.guia)}</span></div>`:''}</div></section>`;
+  const sPago=`<section ${rev?'style="grid-column:1/-1"':''}><h2>Pago y facturación${rev?' · confirma la transferencia antes de aceptar':''}</h2>${rev&&(p.foto||p.fotoUrl)?`<div class="fotobox" id="fotoBox" data-c="${p.cod}"><span class="mut">Cargando comprobante…</span></div>`:''}<div class="filas"><div><span>Comprador</span><span>${esc(p.nombre)}</span></div><div><span>Cédula / RUC</span><span class="num">${esc(cedC(p)||'—')}${cedC(p)?` <button class="cpb" data-copy="${esc(cedC(p))}" type="button" aria-label="Copiar cédula">Copiar</button>`:''}</span></div><div><span>Correo</span><span>${esc(mailC(p)||'—')}${mailC(p)?` <button class="cpb" data-copy="${esc(mailC(p))}" type="button" aria-label="Copiar correo">Copiar</button>`:''}</span></div><div><span>Teléfono</span><span>${esc(p.tel)}</span></div><div><span>Origen</span><span>${esc(orgTxt(p))}${p.wcId?' · pedido web #'+esc(p.wcId):''}</span></div><div><span>Método</span><span>${esc(p.metodo)}</span></div><div><span>Comprobante</span><span>${esc(p.comp||'Sin número')}</span></div><div><span>Foto</span><span>${p.foto?`<button class="lnk" data-a="foto" data-c="${p.cod}" type="button">Ver comprobante</button>`:p.fotoUrl?`<a class="lnk" href="${esc(p.fotoUrl)}" target="_blank" rel="noopener">Ver comprobante (web)</a>`:'<span class="bad">No adjunta</span>'}</span></div>${p.guia?`<div><span>Guía Servientrega</span><span class="num">${esc(p.guia)}</span></div>`:''}</div></section>`;
   const sVal=`<section><h2>Valores</h2><div class="filas">${filasValor(p)}</div></section>`,sEst=`<section><h2>Estados</h2>${timeline(p)}</section>`;
   dialogo(`<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h2 class="amb" style="color:var(--amber)">${rev?'Paso 1 · Revisa antes de aceptar':env?'Paso 2 · Completar envío':'Pedido'}</h2><div style="font:500 30px/1.15 var(--display);margin-top:6px">${esc(p.nombre)}</div><span class="mut"><span class="cod">${esc(p.cod)}</span> · ${esc(p.tel)} · ingresado ${fT(p.t.ingresado)}</span></div><button class="btn sm" data-x="0" type="button">Cerrar</button></div>
   ${a?`<div class="alerta">${I.alerta}<span><b>Alerta:</b> ${esc(a.txt)} <span style="opacity:.75">· ${fT(a.t)}</span></span></div>`:''}
@@ -371,7 +376,7 @@ const ACC={
   listo:p=>accion(p,'listo',null,p.cod+' listo para retiro'),
   retirado:p=>{$$('.ov').forEach(o=>o.remove());dialogo(`<h2 style="color:var(--amber)">Antes de entregar ${esc(p.cod)}</h2>${entregaA(p)}<p class="sub">Pide la cédula y comprueba que coincida. ${p.cant} libro(s).</p><div class="acts" style="justify-content:flex-end"><button class="btn txt" data-x="0" type="button">Volver</button><button class="btn pri" data-a="retirado2" data-c="${p.cod}" type="button">${I.check}Cédula verificada, entregado</button></div>`)},
   retirado2:p=>accion(p,'retirado',null,p.cod+' retirado'),
-  editar:p=>{$$('.ov').forEach(o=>o.remove());D={...p.dest,nombre:p.nombre,tel:p.tel,cant:p.cant,tipo:p.tipo,valorEnvio:p.envio,metodo:p.metodo,comp:p.comp,obs:p.obs,origen:p.origen==='pauta'?'Pauta':p.origen==='presencial'?'Compra presencial':'',editCod:p.cod};ultimo=null;vista='nuevo';render();$('#col').scrollTop=0},
+  editar:p=>{$$('.ov').forEach(o=>o.remove());D={...p.dest,nombre:p.nombre,tel:p.tel,cedC:cedC(p),email:mailC(p),cant:p.cant,tipo:p.tipo,valorEnvio:p.envio,metodo:p.metodo,comp:p.comp,obs:p.obs,origen:p.origen==='pauta'?'Pauta':p.origen==='presencial'?'Compra presencial':'',editCod:p.cod};ultimo=null;vista='nuevo';render();$('#col').scrollTop=0},
   copiar:p=>{const txt=filasEnvio(p).map(([l,v])=>l+': '+v).join('\n');navigator.clipboard.writeText(txt).then(()=>toast('Datos copiados')).catch(()=>toast('No se pudo copiar en este navegador'))},
   foto:p=>verArchivo(p.foto),
   alerta:p=>pedir('Marcar '+p.cod+' con alerta','¿Qué pasó?','Marcar alerta',t=>{qa='';accion(p,'alerta',{txt:t},'Alerta registrada')},true),
@@ -413,13 +418,72 @@ function vRep(){
   <section class="card"><h2>Libros vendidos por día · últimos 14 días</h2>${chart}</section>
   <section style="display:grid;gap:14px"><h2>Todos los pedidos</h2><div class="card" style="padding:6px 10px"><div class="scrollx"><table><thead><tr><th>Código</th><th>Comprador</th><th>Entrega</th><th>Destino</th><th class="r">Libros</th><th class="r">Envío</th><th class="r">Total</th><th>Ingresado</th><th>Aceptado</th><th>Enviado / listo</th><th>Retirado</th><th>Guía</th><th>Estado</th><th></th></tr></thead><tbody>${[...TD].reverse().map(p=>{const[et,ec]=estTxt(p);return`<tr><td class="cod">${esc(p.cod)}</td><td>${esc(p.nombre)}</td><td>${TIPOS[p.tipo].t}</td><td>${esc(lugarCorto(p))}</td><td class="r">${p.cant}</td><td class="r">${usd(p.envio)}</td><td class="r">${usd(p.total)}</td><td class="num">${fT(p.t.ingresado)}</td><td class="num">${fT(p.t.aceptado)}</td><td class="num">${fT(p.t.enviado||p.t.listo)}</td><td class="num">${p.tipo==='retiro'?fT(p.t.retirado):'—'}</td><td class="num">${esc(p.guia||'—')}</td><td><span class="estado ${ec}">${et}</span>${al(p)?' <span class="bad">· alerta</span>':''}</td><td><button class="btn sm" data-a="detalle" data-c="${p.cod}" type="button">Ver</button></td></tr>`}).join('')}</tbody></table></div></div></section>`;
 }
-function excel(){
+/* ---------- EXPORTAR A EXCEL (admin y librería) ---------- */
+let xD=null,xH=null,xCanc=true;
+const PRODUCTO='El Subsuelo · Ricardo Hidalgo Ottolenghi';
+const tipoId=c=>c.length===13?'RUC':c.length===10?'Cédula':'Sin dato';
+const fecha=t=>{if(!t)return null;const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const hora=t=>t?new Date(t).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+const nomU=id=>(S.perfiles.get(id)||{}).nombre||'';
+const enRango=(p,d,h)=>{const x=dia(p.t.ingresado);return(!d||x>=d)&&(!h||x<=h)};
+/* Cada columna: [título, valor(p), formato]. Formatos: f=fecha, m=dinero, n=número, t=texto */
+const COLS=[
+  ['Fecha de pago',p=>fecha(p.t.ingresado),'f'],['Hora',p=>hora(p.t.ingresado),'t'],['N.º pedido',p=>p.cod,'t'],['Pedido web',p=>p.wcId||'','t'],
+  ['Origen',orgTxt,'t'],['Estado',p=>estTxt(p)[0],'t'],
+  ['Comprador / razón social',p=>p.nombre,'t'],['Tipo de identificación',p=>tipoId(cedC(p)),'t'],['Cédula / RUC',p=>cedC(p),'t'],['Correo',mailC,'t'],['Teléfono',p=>p.tel,'t'],
+  ['Dirección',p=>p.tipo==='retiro'?'Retiro en '+LUGAR:[p.dest.calle,p.dest.numero,p.dest.secundaria,p.dest.parroquia,p.dest.agencia&&'Agencia '+p.dest.agencia].filter(Boolean).join(', '),'t'],
+  ['Ciudad',p=>p.tipo==='retiro'?'Quito':p.dest.ciudad||'','t'],['Provincia',p=>p.tipo==='retiro'?'Pichincha':p.dest.provincia||'','t'],
+  ['Producto',()=>PRODUCTO,'t'],['Cantidad',p=>+p.cant||0,'n'],['Precio unitario',p=>+p.precio||0,'m'],['Subtotal libros',p=>(+p.cant||0)*(+p.precio||0),'m'],
+  ['Envío',p=>+p.envio||0,'m'],['Total cobrado',p=>+p.total||0,'m'],
+  ['Forma de pago',p=>p.metodo||'','t'],['N.º comprobante',p=>p.comp||'','t'],['Comprobante adjunto',p=>p.foto||p.fotoUrl?'Sí':'No','t'],
+  ['Pago verificado el',p=>fecha(p.t.aceptado),'f'],['Verificado por',p=>p.t.aceptado?nomU((p.por||{}).aceptado):'','t'],
+  ['Tipo de entrega',p=>TIPOS[p.tipo].l,'t'],['Guía Servientrega',p=>p.guia||'','t'],['Enviado / retirado el',p=>fecha(p.t.enviado||p.t.retirado),'f'],
+  ['Cancelado el',p=>fecha(p.t.cancelado),'f'],['Motivo de cancelación',p=>p.motivo||'','t'],['Ingresado por',p=>p.origen==='web'?'Tienda web':nomU(p.creadoPor),'t'],['Observaciones',p=>p.obs||'','t']];
+function hoja(filas,anchos,fmts,filtroHasta){
+  const ws=XLSX.utils.aoa_to_sheet(filas,{cellDates:true});
+  ws['!cols']=anchos.map(w=>({wch:w}));
+  if(fmts){const R=XLSX.utils.decode_range(ws['!ref']);for(let r=1;r<=R.e.r;r++)fmts.forEach((f,c)=>{const cell=ws[XLSX.utils.encode_cell({r,c})];if(!cell)return;
+    if(f==='m'&&cell.t==='n')cell.z='"$"#,##0.00';else if(f==='f'&&cell.t==='d')cell.z='dd/mm/yyyy';else if(f==='t'){cell.t='s';cell.v=String(cell.v??'')}});
+    ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filtroHasta||R.e.r,c:R.e.c}})}}
+  return ws;
+}
+function exportarExcel(d,h,conCanc){
   if(!window.XLSX){toast('No se pudo cargar el generador de Excel. Recarga la página.');return}
-  const TD=S.pedidos.filter(p=>{const d=dia(p.t.ingresado);return(!rD||d>=rD)&&(!rH||d<=rH)}),nom=id=>(S.perfiles.get(id)||{}).nombre||'';
-  const filas=[['Código','Origen','Estado','Entrega','Comprador','Teléfono','Libros','Precio','Envío','Total','Método','Comprobante','Destino','Recibe / retira','Cédula','Dirección','Referencia','Guía','Ingresado','Ingresó','Aceptado','Enviado / listo','Retirado','Cancelado','Motivo','Alertas'],
-    ...TD.map(p=>[p.cod,orgTxt(p),estTxt(p)[0],TIPOS[p.tipo].l,p.nombre,p.tel,p.cant,p.precio,p.envio,p.total,p.metodo,p.comp,lugarDet(p),recibeNom(p),p.dest.retiraCed||p.dest.cedula||'',[p.dest.calle,p.dest.secundaria,p.dest.parroquia,p.dest.agencia].filter(Boolean).join(', '),p.dest.ref||'',p.guia,fT(p.t.ingresado),nom(p.creadoPor),p.t.aceptado?fT(p.t.aceptado):'',p.t.enviado||p.t.listo?fT(p.t.enviado||p.t.listo):'',p.t.retirado?fT(p.t.retirado):'',p.t.cancelado?fT(p.t.cancelado):'',p.motivo||'',(p.alertas||[]).map(a=>a.txt+(a.fin?' (resuelta)':' (activa)')).join(' | ')])];
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(filas),'Pedidos');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]));a.download=`El Subsuelo pedidos ${dia(new Date())}.xlsx`;document.body.appendChild(a);a.click();a.remove();
+  const T=S.pedidos.filter(p=>enRango(p,d,h)&&(conCanc||p.estado!=='cancelado')).sort((a,b)=>new Date(a.t.ingresado)-new Date(b.t.ingresado));
+  if(!T.length){toast('No hay pedidos en esas fechas');return}
+  const V=T.filter(p=>p.estado!=='cancelado'),C=T.filter(p=>p.estado==='cancelado'),sm=(L,f)=>L.reduce((a,p)=>a+(+f(p)||0),0);
+  const det=[COLS.map(c=>c[0]),...T.map(p=>COLS.map(c=>{const v=c[1](p);return v===null?'':v}))];
+  det.push([]);det.push(COLS.map((c,i)=>i===0?'TOTAL (sin cancelados)':c[0]==='Cantidad'?sm(V,p=>p.cant):c[0]==='Subtotal libros'?sm(V,p=>p.cant*p.precio):c[0]==='Envío'?sm(V,p=>p.envio):c[0]==='Total cobrado'?sm(V,p=>p.total):''));
+  const ws1=hoja(det,COLS.map(c=>c[2]==='f'?12:c[2]==='m'?13:c[2]==='n'?9:Math.min(34,Math.max(12,c[0].length+2))),COLS.map(c=>c[2]),T.length);
+  const per=`${d?d.split('-').reverse().join('/'):'inicio'} al ${h?h.split('-').reverse().join('/'):'hoy'}`;
+  const grupo=(titulo,key,nom)=>{const g={};V.forEach(p=>{const k=key(p);g[k]=g[k]||[0,0,0,0];g[k][0]++;g[k][1]+=+p.cant;g[k][2]+=+p.envio;g[k][3]+=+p.total});
+    return[[titulo,'Pedidos','Libros','Envíos','Total cobrado'],...Object.keys(g).sort().map(k=>[nom?nom(k):k,...g[k]]),[]]};
+  const res=[['El Subsuelo · Resumen de ventas'],['Periodo (fecha de pago)',per],['Generado',new Date().toLocaleString('es-EC')+' por '+(S.yo?S.yo.nombre:'')],[],
+    ['Concepto','Valor'],['Pedidos válidos',V.length],['Libros vendidos',sm(V,p=>p.cant)],['Ventas de libros',sm(V,p=>p.cant*p.precio)],['Cobrado por envíos',sm(V,p=>p.envio)],['Total cobrado',sm(V,p=>p.total)],
+    ['Pedidos cancelados',C.length],['Valor de cancelados (no suma)',sm(C,p=>p.total)],['Pedidos sin comprobante (número ni foto)',V.filter(p=>!p.comp&&!p.foto&&!p.fotoUrl).length],['Pedidos sin pago verificado',V.filter(p=>!p.t.aceptado).length],[],
+    ...grupo('Por origen',orgTxt),...grupo('Por tipo de entrega',p=>TIPOS[p.tipo].l),...grupo('Por forma de pago',p=>p.metodo||'—'),...grupo('Por día de pago',p=>dia(p.t.ingresado),k=>k.split('-').reverse().join('/'))];
+  const ws2=XLSX.utils.aoa_to_sheet(res);ws2['!cols']=[{wch:40},{wch:16},{wch:10},{wch:12},{wch:15}];
+  Object.keys(ws2).forEach(k=>{if(k[0]==='!')return;const c=ws2[k],col=XLSX.utils.decode_cell(k).c,fila=res[XLSX.utils.decode_cell(k).r]||[];
+    if(c.t==='n'&&(col===3||col===4||(col===1&&/Ventas|envíos|Total|Valor/.test(fila[0]||''))))c.z='"$"#,##0.00'});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws1,'Ventas');XLSX.utils.book_append_sheet(wb,ws2,'Resumen');
+  wb.Props={Title:'El Subsuelo ventas '+per,Author:S.yo?S.yo.nombre:''};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]));
+  a.download=`El Subsuelo ventas ${d||'inicio'} a ${h||dia(new Date())}.xlsx`;document.body.appendChild(a);a.click();a.remove();toast('Excel descargado: '+T.length+' pedido(s)');
+}
+function excel(){exportarExcel(rD,rH,true)}
+function vExport(){
+  const hoy=new Date(),ymd=x=>dia(x),lun=new Date(hoy);lun.setDate(hoy.getDate()-((hoy.getDay()+6)%7));
+  const ini=new Date(hoy.getFullYear(),hoy.getMonth(),1),iniA=new Date(hoy.getFullYear(),hoy.getMonth()-1,1),finA=new Date(hoy.getFullYear(),hoy.getMonth(),0);
+  const P=[['hoy','Hoy',ymd(hoy),ymd(hoy)],['sem','Esta semana',ymd(lun),ymd(hoy)],['mes','Este mes',ymd(ini),ymd(hoy)],['mesa','Mes anterior',ymd(iniA),ymd(finA)],['todo','Todo','','']];
+  if(xD===null){xD=ymd(ini);xH=ymd(hoy)}
+  const T=S.pedidos.filter(p=>enRango(p,xD,xH)),V=T.filter(p=>p.estado!=='cancelado'),C=T.length-V.length,sm=f=>V.reduce((a,p)=>a+(+f(p)||0),0);
+  $('#main').innerHTML=`<div><h2>Exportar</h2><h1 style="margin-top:10px">Ventas a Excel</h1><p class="mut" style="margin-top:8px">Elige las fechas de pago (día en que se ingresó el pedido) y descarga el archivo.</p></div>
+  <section class="card" style="display:grid;gap:18px"><div class="acts">${P.map(([k,t,d,h])=>`<button class="btn ${xD===d&&xH===h?'pri':''}" data-xp="${k}" data-d="${d}" data-h="${h}" type="button">${t}</button>`).join('')}</div>
+  <div class="acts" style="align-items:flex-end"><label class="fld" for="xD"><span>Desde</span><input type="date" id="xD" value="${xD}"></label><label class="fld" for="xH"><span>Hasta</span><input type="date" id="xH" value="${xH}"></label>
+  <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="xC" ${xCanc?'checked':''} style="width:20px;min-height:20px;accent-color:var(--amber)"> Incluir cancelados (marcados, no suman)</label></div>
+  <div class="kpis">${[['Pedidos',V.length,C?C+' cancelado(s)':''],['Libros',sm(p=>p.cant),''],['Envíos',usd(sm(p=>p.envio)),''],['Total cobrado',usd(sm(p=>p.total)),'']].map(([a,b,c])=>`<div class="kpi"><span>${a}</span><b class="num">${b}</b>${c?`<small>${c}</small>`:''}</div>`).join('')}</div>
+  <div><button class="btn pri" data-a="xlsx" type="button" ${T.length?'':'disabled'}>${I.descarga}Descargar Excel</button></div>
+  <p class="mut" style="font-size:13.5px">El archivo trae dos hojas: <b>Ventas</b> (un pedido por fila, con cédula/RUC, correo, comprobante, valores y fechas) y <b>Resumen</b> (totales por origen, entrega, forma de pago y día).</p></section>`;
 }
 
 /* ---------- ACCESOS (solo administrador) ---------- */
@@ -432,6 +496,7 @@ function vAccesos(){
 }
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='rD'){rD=t.value;render();return}if(t.id==='rH'){rH=t.value;render();return}
+  if(t.id==='xD'){xD=t.value;render();return}if(t.id==='xH'){xH=t.value;render();return}if(t.id==='xC'){xCanc=t.checked;return}
   const id=t.dataset.rol||t.dataset.activo;if(!id)return;
   const r=await sb.from('perfiles').update(t.dataset.rol?{rol:t.value}:{activo:t.checked}).eq('id',id).select();
   if(r.error||!r.data.length){toast(r.error?msgE(r.error):'Tu rol no permite esta acción.')}else toast('Acceso actualizado');
@@ -441,10 +506,12 @@ document.addEventListener('click',async e=>{
   const nv=e.target.closest('[data-nv]');if(nv){filtro=nv.dataset.nv;ir('libreria');return}
   const v=e.target.closest('[data-v]');if(v){ir(v.dataset.v);return}
   const f=e.target.closest('[data-f]');if(f){filtro=f.dataset.f;render();return}
+  const xp=e.target.closest('[data-xp]');if(xp){xD=xp.dataset.d;xH=xp.dataset.h;render();return}
   const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
   if(k==='otro'){ultimo=null;D=null;render();return}
   if(k==='salir'){await sb.auth.signOut();location.reload();return}
   if(k==='excel'){excel();return}
+  if(k==='xlsx'){exportarExcel(xD,xH,xCanc);return}
   if(k==='precio'){const pr=+$('#aPrecio').value;if(!(pr>0)){toast('Escribe un precio mayor a cero');return}const r=await sb.from('config').update({precio:pr}).eq('id',1).select();if(r.error||!r.data.length)toast(r.error?msgE(r.error):'Tu rol no permite esta acción.');else{S.precio=pr;toast('Precio guardado')}return}
   const p=S.pedidos.find(x=>x.cod===a.dataset.c);if(p&&ACC[k])ACC[k](p);
 });
