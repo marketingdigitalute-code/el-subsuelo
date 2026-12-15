@@ -420,7 +420,7 @@ function vRep(){
   <section style="display:grid;gap:14px"><h2>Todos los pedidos</h2><div class="card" style="padding:6px 10px"><div class="scrollx"><table><thead><tr><th>Código</th><th>Comprador</th><th>Entrega</th><th>Destino</th><th class="r">Libros</th><th class="r">Envío</th><th class="r">Total</th><th>Ingresado</th><th>Aceptado</th><th>Enviado / listo</th><th>Retirado</th><th>Guía</th><th>Estado</th><th></th></tr></thead><tbody>${[...TD].reverse().map(p=>{const[et,ec]=estTxt(p);return`<tr><td class="cod">${esc(p.cod)}</td><td>${esc(p.nombre)}</td><td>${TIPOS[p.tipo].t}</td><td>${esc(lugarCorto(p))}</td><td class="r">${p.cant}</td><td class="r">${usd(p.envio)}</td><td class="r">${usd(p.total)}</td><td class="num">${fT(p.t.ingresado)}</td><td class="num">${fT(p.t.aceptado)}</td><td class="num">${fT(p.t.enviado||p.t.listo)}</td><td class="num">${p.tipo==='retiro'?fT(p.t.retirado):'—'}</td><td class="num">${esc(p.guia||'—')}</td><td><span class="estado ${ec}">${et}</span>${al(p)?' <span class="bad">· alerta</span>':''}</td><td><button class="btn sm" data-a="detalle" data-c="${p.cod}" type="button">Ver</button></td></tr>`}).join('')}</tbody></table></div></div></section>`;
 }
 /* ---------- EXPORTAR A EXCEL (admin y librería) ---------- */
-let xD=null,xH=null,xCanc=true;
+let xD='',xH='',xCanc=true;
 const PRODUCTO='El Subsuelo · Ricardo Hidalgo Ottolenghi';
 const tipoId=c=>c.length===13?'RUC':c.length===10?'Cédula':'Sin dato';
 const fecha=t=>{if(!t)return null;const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
@@ -432,7 +432,7 @@ const enRango=(p,d,h)=>{const x=dia(p.t.ingresado);return(!d||x>=d)&&(!h||x<=h)}
 const COLS=[
   ['Nombres',p=>partes(p)[0],'t'],['Apellidos',p=>partes(p)[1],'t'],['Correo',mailC,'t'],['Cedula o RUC',p=>cedC(p),'t'],['Teléfono',p=>p.tel,'t'],
   ['Fecha',p=>fecha(p.t.ingresado),'f'],['Libro',()=>'El Subsuelo','t'],['Cantidad',p=>+p.cant||0,'n'],['Valor de envío (si corresponde)',p=>+p.envio||0,'m'],
-  ['Total',p=>+p.total||0,'m'],['Forma de págo',p=>p.metodo||'','t'],['N° transferencia',p=>p.comp||'','t'],
+  ['Total',p=>+p.total||0,'m'],['Forma de pago',p=>p.metodo||'','t'],['N° transferencia',p=>p.comp||'','t'],
   ['N.º pedido',p=>p.cod,'t'],['Hora de pago',p=>hora(p.t.ingresado),'t'],['Precio unitario',p=>+p.precio||0,'m'],['Subtotal libros',p=>(+p.cant||0)*(+p.precio||0),'m'],
   ['Tipo de identificación',p=>tipoId(cedC(p)),'t'],['Origen',orgTxt,'t'],['Pedido web',p=>p.wcId||'','t'],['Estado',p=>estTxt(p)[0],'t'],
   ['Comprobante adjunto',p=>p.foto||p.fotoUrl?'Sí':'No','t'],['Pago verificado el',p=>fecha(p.t.aceptado),'f'],['Verificado por',p=>p.t.aceptado?nomU((p.por||{}).aceptado):'','t'],
@@ -440,7 +440,7 @@ const COLS=[
   ['Ciudad',p=>p.tipo==='retiro'?'Quito':p.dest.ciudad||'','t'],['Provincia',p=>p.tipo==='retiro'?'Pichincha':p.dest.provincia||'','t'],
   ['Guía Servientrega',p=>p.guia||'','t'],['Enviado / retirado el',p=>fecha(p.t.enviado||p.t.retirado),'f'],
   ['Cancelado el',p=>fecha(p.t.cancelado),'f'],['Motivo de cancelación',p=>p.motivo||'','t'],['Ingresado por',p=>p.origen==='web'?'Tienda web':nomU(p.creadoPor),'t'],['Observaciones',p=>p.obs||'','t']];
-const ANCHO={'Nombres':24,'Apellidos':24,'Correo':28,'Cedula o RUC':16,'Teléfono':13,'Fecha':12,'Libro':14,'Cantidad':10,'Valor de envío (si corresponde)':14,'Total':11,'Forma de págo':16,'N° transferencia':16};
+const ANCHO={'Nombres':24,'Apellidos':24,'Correo':28,'Cedula o RUC':16,'Teléfono':13,'Fecha':12,'Libro':14,'Cantidad':10,'Valor de envío (si corresponde)':14,'Total':11,'Forma de pago':16,'N° transferencia':16};
 const BORDE={style:'thin',color:{rgb:'000000'}},CAJA={top:BORDE,bottom:BORDE,left:BORDE,right:BORDE};
 function hoja(filas,anchos,fmts,filtroHasta,nBase){
   const ws=XLSX.utils.aoa_to_sheet(filas,{cellDates:true});
@@ -483,19 +483,16 @@ function exportarExcel(d,h,conCanc){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]));
   a.download=`El Subsuelo ventas ${d||'inicio'} a ${h||dia(new Date())}.xlsx`;document.body.appendChild(a);a.click();a.remove();toast('Excel descargado: '+T.length+' pedido(s)');
 }
-function excel(){exportarExcel(rD,rH,true)}
+function excel(){if(!rD||!rH||rD>rH){toast('Elige las fechas Desde y Hasta');return}exportarExcel(rD,rH,true)}
 function vExport(){
-  const hoy=new Date(),ymd=x=>dia(x),lun=new Date(hoy);lun.setDate(hoy.getDate()-((hoy.getDay()+6)%7));
-  const ini=new Date(hoy.getFullYear(),hoy.getMonth(),1),iniA=new Date(hoy.getFullYear(),hoy.getMonth()-1,1),finA=new Date(hoy.getFullYear(),hoy.getMonth(),0);
-  const P=[['hoy','Hoy',ymd(hoy),ymd(hoy)],['sem','Esta semana',ymd(lun),ymd(hoy)],['mes','Este mes',ymd(ini),ymd(hoy)],['mesa','Mes anterior',ymd(iniA),ymd(finA)],['todo','Todo','','']];
-  if(xD===null){xD=ymd(ini);xH=ymd(hoy)}
-  const T=S.pedidos.filter(p=>enRango(p,xD,xH)),V=T.filter(p=>p.estado!=='cancelado'),C=T.length-V.length,sm=f=>V.reduce((a,p)=>a+(+f(p)||0),0);
+  const listo=!!(xD&&xH),malo=listo&&xD>xH;
+  const T=listo&&!malo?S.pedidos.filter(p=>enRango(p,xD,xH)):[],V=T.filter(p=>p.estado!=='cancelado'),C=T.length-V.length,sm=f=>V.reduce((a,p)=>a+(+f(p)||0),0);
   $('#main').innerHTML=`<div><h2>Exportar</h2><h1 style="margin-top:10px">Ventas a Excel</h1><p class="mut" style="margin-top:8px">Elige las fechas de pago (día en que se ingresó el pedido) y descarga el archivo.</p></div>
-  <section class="card" style="display:grid;gap:18px"><div class="acts">${P.map(([k,t,d,h])=>`<button class="btn ${xD===d&&xH===h?'pri':''}" data-xp="${k}" data-d="${d}" data-h="${h}" type="button">${t}</button>`).join('')}</div>
-  <div class="acts" style="align-items:flex-end"><label class="fld" for="xD"><span>Desde</span><input type="date" id="xD" value="${xD}"></label><label class="fld" for="xH"><span>Hasta</span><input type="date" id="xH" value="${xH}"></label>
+  <section class="card" style="display:grid;gap:18px">
+  <div class="acts" style="align-items:flex-end"><label class="fld" for="xD"><span>Desde <i>*</i></span><input type="date" id="xD" value="${xD}"></label><label class="fld" for="xH"><span>Hasta <i>*</i></span><input type="date" id="xH" value="${xH}"></label>
   <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="xC" ${xCanc?'checked':''} style="width:20px;min-height:20px;accent-color:var(--amber)"> Incluir cancelados (marcados, no suman)</label></div>
-  <div class="kpis">${[['Pedidos',V.length,C?C+' cancelado(s)':''],['Libros',sm(p=>p.cant),''],['Envíos',usd(sm(p=>p.envio)),''],['Total cobrado',usd(sm(p=>p.total)),'']].map(([a,b,c])=>`<div class="kpi"><span>${a}</span><b class="num">${b}</b>${c?`<small>${c}</small>`:''}</div>`).join('')}</div>
-  <div><button class="btn pri" data-a="xlsx" type="button" ${T.length?'':'disabled'}>${I.descarga}Descargar Excel</button></div>
+  ${!listo?'<p class="mut">Elige la fecha <b>Desde</b> y la fecha <b>Hasta</b> para ver y descargar las ventas.</p>':malo?'<p class="bad">La fecha Desde no puede ser posterior a la fecha Hasta.</p>':`<div class="kpis">${[['Pedidos',V.length,C?C+' cancelado(s)':''],['Libros',sm(p=>p.cant),''],['Envíos',usd(sm(p=>p.envio)),''],['Total cobrado',usd(sm(p=>p.total)),'']].map(([a,b,c])=>`<div class="kpi"><span>${a}</span><b class="num">${b}</b>${c?`<small>${c}</small>`:''}</div>`).join('')}</div>${T.length?'':'<p class="mut">No hay pedidos en esas fechas.</p>'}`}
+  <div><button class="btn pri" data-a="xlsx" type="button" ${listo&&!malo&&T.length?'':'disabled'}>${I.descarga}Descargar Excel</button></div>
   <p class="mut" style="font-size:13.5px">El archivo trae dos hojas: <b>Ventas</b> (formato de la Editorial: nombres, apellidos, correo, cédula o RUC, teléfono, fecha, libro, cantidad, envío, total, forma de pago y N° de transferencia; a la derecha, datos de control) y <b>Resumen</b> (totales por origen, entrega, forma de pago y día).</p></section>`;
 }
 
@@ -519,12 +516,11 @@ document.addEventListener('click',async e=>{
   const nv=e.target.closest('[data-nv]');if(nv){filtro=nv.dataset.nv;ir('libreria');return}
   const v=e.target.closest('[data-v]');if(v){ir(v.dataset.v);return}
   const f=e.target.closest('[data-f]');if(f){filtro=f.dataset.f;render();return}
-  const xp=e.target.closest('[data-xp]');if(xp){xD=xp.dataset.d;xH=xp.dataset.h;render();return}
   const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
   if(k==='otro'){ultimo=null;D=null;render();return}
   if(k==='salir'){await sb.auth.signOut();location.reload();return}
   if(k==='excel'){excel();return}
-  if(k==='xlsx'){exportarExcel(xD,xH,xCanc);return}
+  if(k==='xlsx'){if(!xD||!xH||xD>xH){toast('Elige las fechas Desde y Hasta');return}exportarExcel(xD,xH,xCanc);return}
   if(k==='precio'){const pr=+$('#aPrecio').value;if(!(pr>0)){toast('Escribe un precio mayor a cero');return}const r=await sb.from('config').update({precio:pr}).eq('id',1).select();if(r.error||!r.data.length)toast(r.error?msgE(r.error):'Tu rol no permite esta acción.');else{S.precio=pr;toast('Precio guardado')}return}
   const p=S.pedidos.find(x=>x.cod===a.dataset.c);if(p&&ACC[k])ACC[k](p);
 });
