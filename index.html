@@ -534,10 +534,26 @@ function campana(veces=3){
     g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.9);
     o.connect(g).connect(c.destination);o.start(t+d);o.stop(t+d+.95)})}
 }
-function avisoNuevo(d){
-  campana(3);toast('🔔 Nuevo pedido '+d.cod+' · '+(d.nombre||''));
-  if(document.hidden&&!SON.tit){const base=document.title;let k=0;SON.tit=setInterval(()=>{document.title=(k++%2)?base:'🔔 Nuevo pedido';},1000);
+function parpadeo(txt){
+  if(document.hidden&&!SON.tit){const base=document.title;let k=0;SON.tit=setInterval(()=>{document.title=(k++%2)?base:txt;},1000);
     const parar=()=>{if(!document.hidden){clearInterval(SON.tit);SON.tit=null;document.title=base;document.removeEventListener('visibilitychange',parar)}};document.addEventListener('visibilitychange',parar)}
+}
+/* Recordatorio: cada 47 min mientras un pedido siga sin aceptar, en todas las pantallas */
+const RECORDAR_MIN=47,REC={};
+function revisarPendientes(){
+  if(!S.yo)return;const ahora=Date.now(),toca=[];
+  S.pedidos.filter(p=>p.estado==='ingresado'&&p.t&&p.t.ingresado).forEach(p=>{
+    const n=Math.floor((ahora-new Date(p.t.ingresado))/(RECORDAR_MIN*60000));
+    if(REC[p.cod]===undefined){REC[p.cod]=n;return}
+    if(n>REC[p.cod]){REC[p.cod]=n;toca.push(p)}});
+  if(!toca.length)return;
+  campana(3);const nP=S.pedidos.filter(p=>p.estado==='ingresado').length;
+  toast(`⏰ ${toca.length===1?'El pedido '+toca[0].cod+' sigue':toca.length+' pedidos siguen'} sin aceptar · ${nP} por aceptar en total`);
+  parpadeo('⏰ Pedido sin aceptar');
+}
+setInterval(revisarPendientes,60000);
+function avisoNuevo(d){
+  campana(3);toast('🔔 Nuevo pedido '+d.cod+' · '+(d.nombre||''));parpadeo('🔔 Nuevo pedido');
 }
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{const antes=sonListo();sonCtx();if(!antes)setTimeout(()=>{if(S.yo)nav()},150)},{passive:true}));
 function tiempoReal(){let primera=true;
