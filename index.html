@@ -154,7 +154,7 @@ input[readonly]{color:var(--muted);background:var(--raise)}
 </div>
 <div id="toast" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" defer></script>
 <script src="config.js"></script>
 <script>
 'use strict';
@@ -244,7 +244,7 @@ function vNuevo(){
   const ed=D.editCod;
   $('#main').innerHTML=`<div><h2>${ed?'Corrección':'Nuevo pedido'}</h2><h1 style="margin-top:10px">${ed?'Corregir '+esc(ed):'Ingresar pedido'}</h1></div>
   <form id="fN" class="dos" novalidate><div style="display:grid;gap:20px">
-    <section class="card"><div class="paso"><b>1</b><h3>Comprador</h3></div><div class="form">${fld('nombre','Nombre y apellido',{req:1})}${fld('tel','Teléfono / WhatsApp',{req:1,t:'tel',c:'w3'})}${fld('cant','Libros',{req:1,t:'number',min:1,step:1,c:'w3'})}${fld('cedC','Cédula o RUC del comprador',{req:1,c:'w4'})}${fld('email','Correo del comprador',{req:1,t:'email',c:'w8'})}</div></section>
+    <section class="card"><div class="paso"><b>1</b><h3>Comprador</h3></div><div class="form">${fld('nombres','Nombres',{req:1,c:'w6'})}${fld('apellidos','Apellidos',{req:1,c:'w6'})}${fld('tel','Teléfono / WhatsApp',{req:1,t:'tel',c:'w3'})}${fld('cant','Libros',{req:1,t:'number',min:1,step:1,c:'w3'})}${fld('cedC','Cédula o RUC del comprador',{req:1,c:'w4'})}${fld('email','Correo del comprador',{req:1,t:'email',c:'w8'})}</div></section>
     <section class="card"><div class="paso"><b>2</b><h3>Entrega</h3></div><div class="ops" id="ops">${Object.entries(TIPOS).map(([k,v])=>`<button type="button" data-tipo="${k}" class="${D.tipo===k?'on':''}"${ed&&D.tipo!==k?' disabled':''}>${v.ico}<b>${v.t}</b><small>${v.d}</small></button>`).join('')}</div><div id="bEnt" style="display:grid;gap:18px">${bloqueEntrega()}</div></section>
     <section class="card"><div class="paso"><b>3</b><h3>Pago recibido</h3></div><div class="form">${fld('origen','Origen del pedido',{req:1,sel:['Pauta','Compra presencial'],c:'w4'})}${fld('metodo','Método',{req:1,sel:['Transferencia','Depósito','Efectivo','Tarjeta'],c:'w4'})}${fld('comp','N.º de comprobante',{c:'w4'})}<label class="fld w4" for="foto"><span>Foto del comprobante</span><input id="foto" type="file" accept="image/*,application/pdf"></label>${fld('obs','Observaciones (opcional)',{area:1,c:'w12'})}</div><p class="err" id="eDup"></p></section>
   </div>
@@ -259,7 +259,7 @@ function vNuevo(){
   f.addEventListener('input',e=>{const t=e.target;if(t.id==='mismo'){D.mismo=t.checked;$('#bEnt').innerHTML=bloqueEntrega();return}if(t.dataset.d!==undefined){D[t.id]=t.value;calc()}});
   f.addEventListener('click',e=>{const b=e.target.closest('[data-tipo],[data-modo]');if(!b||b.disabled)return;if(b.dataset.tipo){D.tipo=b.dataset.tipo;$$('[data-tipo]',f).forEach(x=>x.classList.toggle('on',x===b))}else D.modo=b.dataset.modo;$('#bEnt').innerHTML=bloqueEntrega();calc()});
   f.addEventListener('submit',async e=>{e.preventDefault();const{c,e:env}=calc(),v=k=>String(D[k]??'').trim(),falta=[],need=(k,l)=>{if(!v(k))falta.push(l)};
-    need('nombre','nombre');need('tel','teléfono');need('cedC','cédula o RUC');need('email','correo');if(c<1)falta.push('cantidad');
+    need('nombres','nombres');need('apellidos','apellidos');need('tel','teléfono');need('cedC','cédula o RUC');need('email','correo');if(c<1)falta.push('cantidad');
     const cdg=v('cedC').replace(/\D/g,'');if(v('cedC')&&!(cdg.length===10||cdg.length===13))falta.push('cédula o RUC válida (10 o 13 números)');
     if(v('email')&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')))falta.push('correo válido');
     if(D.tipo==='retiro'){if(!D.mismo)need('retira','quién retira');need('retiraCed','cédula de quien retira')}
@@ -270,7 +270,7 @@ function vNuevo(){
     if(falta.length){$('#eN').textContent='Falta: '+falta.join(', ')+'.';return}
     const dest={};for(const k of['mismo','dNombre','dTel','cedula','tel2','modo','provincia','ciudad','parroquia','calle','numero','secundaria','edificio','ref','indic','agencia','retira','retiraCed'])if(D[k]!==undefined&&D[k]!=='')dest[k]=typeof D[k]==='string'?D[k].trim():D[k];
     if(D.tipo==='quito'){dest.provincia='Pichincha';dest.ciudad='Quito'}
-    const base={nombre:v('nombre'),tel:v('tel'),cedula:v('cedC').replace(/\D/g,''),email:v('email').toLowerCase(),cant:c,precio:S.precio,envio:env,total:c*S.precio+env,metodo:v('metodo'),comp:v('comp'),tipo:D.tipo,obs:v('obs'),dest,origen:v('origen')==='Pauta'?'pauta':'presencial'};
+    const base={nombre:(v('nombres')+' '+v('apellidos')).trim(),nombres:v('nombres'),apellidos:v('apellidos'),tel:v('tel'),cedula:v('cedC').replace(/\D/g,''),email:v('email').toLowerCase(),cant:c,precio:S.precio,envio:env,total:c*S.precio+env,metodo:v('metodo'),comp:v('comp'),tipo:D.tipo,obs:v('obs'),dest,origen:v('origen')==='Pauta'?'pauta':'presencial'};
     const btn=$('button[type=submit]',f);btn.disabled=true;btn.textContent='Guardando…';
     try{const file=$('#foto').files[0];if(file)base.foto=await subir(file);
       if(ed){poner(chk(await sb.rpc('accion_pedido',{p_cod:ed,p_accion:'editar',p_datos:base})),true);D=null;ir('libreria');toast(ed+' corregido');return}
@@ -301,6 +301,7 @@ const tipoLargo=p=>p.tipo==='quito'?'Envío local':p.tipo==='provincia'?'Envío 
 const hero=p=>`<div class="hero"><div><b class="num">${p.cant}</b><span>${p.cant===1?'libro':'libros'}</span></div><div class="t-${p.tipo}">${TIPOS[p.tipo].ico}<b>${tipoLargo(p)}</b><span>${esc(lugarDet(p))}</span></div><div><b class="num">${usd(p.total)}</b><span>pagado</span></div></div>`;
 const pagoMini=p=>`<div class="pagomini"><span>${esc(p.metodo||'')}</span>${p.wcId?`<span>Web #${esc(p.wcId)}</span>`:''}<span>${p.comp?'N.º '+esc(p.comp):'<i class="bad">Sin número</i>'}</span>${p.foto?`<button class="lnk" data-a="foto" data-c="${p.cod}" type="button">Ver foto</button>`:p.fotoUrl?`<a class="lnk" href="${esc(p.fotoUrl)}" target="_blank" rel="noopener">Ver foto</a>`:'<i class="bad">Sin foto</i>'}</div>`;
 const entregaA=p=>`<div class="entrega"><span>Entregar solo a</span><b>${esc(recibeNom(p))}</b><span class="num">${p.dest.retiraCed?'C.I. '+esc(p.dest.retiraCed):'<span class="bad">Sin cédula registrada</span>'} · pedir cédula al retirar</span></div>`;
+const partes=p=>{if(p.nombres||p.apellidos)return[p.nombres||'',p.apellidos||''];const w=String(p.nombre||'').trim().split(/\s+/).filter(Boolean);const k=w.length>=4?w.length-2:w.length===3?1:w.length===2?1:w.length;return[w.slice(0,k).join(' '),w.slice(k).join(' ')]};
 const cedC=p=>p.cedula||(p.dest||{}).cedula||(p.dest||{}).retiraCed||'',mailC=p=>p.email||'';
 function tarjeta(p){const can=p.estado==='cancelado',a=al(p);
   const okb=!a&&fin(p)?`<div class="okban">${I.check}<span><b>${p.tipo==='retiro'?'Retirado':'Enviado'}</b> · ${fT(p.t.enviado||p.t.retirado)}${p.tipo==='retiro'?' · lo recibió '+esc(recibeNom(p)):p.guia?' · guía '+esc(p.guia):''}</span></div>`:'';
@@ -376,7 +377,7 @@ const ACC={
   listo:p=>accion(p,'listo',null,p.cod+' listo para retiro'),
   retirado:p=>{$$('.ov').forEach(o=>o.remove());dialogo(`<h2 style="color:var(--amber)">Antes de entregar ${esc(p.cod)}</h2>${entregaA(p)}<p class="sub">Pide la cédula y comprueba que coincida. ${p.cant} libro(s).</p><div class="acts" style="justify-content:flex-end"><button class="btn txt" data-x="0" type="button">Volver</button><button class="btn pri" data-a="retirado2" data-c="${p.cod}" type="button">${I.check}Cédula verificada, entregado</button></div>`)},
   retirado2:p=>accion(p,'retirado',null,p.cod+' retirado'),
-  editar:p=>{$$('.ov').forEach(o=>o.remove());D={...p.dest,nombre:p.nombre,tel:p.tel,cedC:cedC(p),email:mailC(p),cant:p.cant,tipo:p.tipo,valorEnvio:p.envio,metodo:p.metodo,comp:p.comp,obs:p.obs,origen:p.origen==='pauta'?'Pauta':p.origen==='presencial'?'Compra presencial':'',editCod:p.cod};ultimo=null;vista='nuevo';render();$('#col').scrollTop=0},
+  editar:p=>{$$('.ov').forEach(o=>o.remove());D={...p.dest,nombres:partes(p)[0],apellidos:partes(p)[1],tel:p.tel,cedC:cedC(p),email:mailC(p),cant:p.cant,tipo:p.tipo,valorEnvio:p.envio,metodo:p.metodo,comp:p.comp,obs:p.obs,origen:p.origen==='pauta'?'Pauta':p.origen==='presencial'?'Compra presencial':'',editCod:p.cod};ultimo=null;vista='nuevo';render();$('#col').scrollTop=0},
   copiar:p=>{const txt=filasEnvio(p).map(([l,v])=>l+': '+v).join('\n');navigator.clipboard.writeText(txt).then(()=>toast('Datos copiados')).catch(()=>toast('No se pudo copiar en este navegador'))},
   foto:p=>verArchivo(p.foto),
   alerta:p=>pedir('Marcar '+p.cod+' con alerta','¿Qué pasó?','Marcar alerta',t=>{qa='';accion(p,'alerta',{txt:t},'Alerta registrada')},true),
@@ -426,25 +427,37 @@ const fecha=t=>{if(!t)return null;const d=new Date(t);return new Date(d.getFullY
 const hora=t=>t?new Date(t).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
 const nomU=id=>(S.perfiles.get(id)||{}).nombre||'';
 const enRango=(p,d,h)=>{const x=dia(p.t.ingresado);return(!d||x>=d)&&(!h||x<=h)};
-/* Cada columna: [título, valor(p), formato]. Formatos: f=fecha, m=dinero, n=número, t=texto */
+/* Cada columna: [título, valor(p), formato]. f=fecha, m=dinero, n=número, t=texto.
+   Las 12 primeras siguen el formato contable de la Editorial; las demás son datos de control. */
 const COLS=[
-  ['Fecha de pago',p=>fecha(p.t.ingresado),'f'],['Hora',p=>hora(p.t.ingresado),'t'],['N.º pedido',p=>p.cod,'t'],['Pedido web',p=>p.wcId||'','t'],
-  ['Origen',orgTxt,'t'],['Estado',p=>estTxt(p)[0],'t'],
-  ['Comprador / razón social',p=>p.nombre,'t'],['Tipo de identificación',p=>tipoId(cedC(p)),'t'],['Cédula / RUC',p=>cedC(p),'t'],['Correo',mailC,'t'],['Teléfono',p=>p.tel,'t'],
-  ['Dirección',p=>p.tipo==='retiro'?'Retiro en '+LUGAR:[p.dest.calle,p.dest.numero,p.dest.secundaria,p.dest.parroquia,p.dest.agencia&&'Agencia '+p.dest.agencia].filter(Boolean).join(', '),'t'],
+  ['Nombres',p=>partes(p)[0],'t'],['Apellidos',p=>partes(p)[1],'t'],['Correo',mailC,'t'],['Cedula o RUC',p=>cedC(p),'t'],['Teléfono',p=>p.tel,'t'],
+  ['Fecha',p=>fecha(p.t.ingresado),'f'],['Libro',()=>'El Subsuelo','t'],['Cantidad',p=>+p.cant||0,'n'],['Valor de envío (si corresponde)',p=>+p.envio||0,'m'],
+  ['Total',p=>+p.total||0,'m'],['Forma de págo',p=>p.metodo||'','t'],['N° transferencia',p=>p.comp||'','t'],
+  ['N.º pedido',p=>p.cod,'t'],['Hora de pago',p=>hora(p.t.ingresado),'t'],['Precio unitario',p=>+p.precio||0,'m'],['Subtotal libros',p=>(+p.cant||0)*(+p.precio||0),'m'],
+  ['Tipo de identificación',p=>tipoId(cedC(p)),'t'],['Origen',orgTxt,'t'],['Pedido web',p=>p.wcId||'','t'],['Estado',p=>estTxt(p)[0],'t'],
+  ['Comprobante adjunto',p=>p.foto||p.fotoUrl?'Sí':'No','t'],['Pago verificado el',p=>fecha(p.t.aceptado),'f'],['Verificado por',p=>p.t.aceptado?nomU((p.por||{}).aceptado):'','t'],
+  ['Tipo de entrega',p=>TIPOS[p.tipo].l,'t'],['Dirección',p=>p.tipo==='retiro'?'Retiro en '+LUGAR:[p.dest.calle,p.dest.numero,p.dest.secundaria,p.dest.parroquia,p.dest.agencia&&'Agencia '+p.dest.agencia].filter(Boolean).join(', '),'t'],
   ['Ciudad',p=>p.tipo==='retiro'?'Quito':p.dest.ciudad||'','t'],['Provincia',p=>p.tipo==='retiro'?'Pichincha':p.dest.provincia||'','t'],
-  ['Producto',()=>PRODUCTO,'t'],['Cantidad',p=>+p.cant||0,'n'],['Precio unitario',p=>+p.precio||0,'m'],['Subtotal libros',p=>(+p.cant||0)*(+p.precio||0),'m'],
-  ['Envío',p=>+p.envio||0,'m'],['Total cobrado',p=>+p.total||0,'m'],
-  ['Forma de pago',p=>p.metodo||'','t'],['N.º comprobante',p=>p.comp||'','t'],['Comprobante adjunto',p=>p.foto||p.fotoUrl?'Sí':'No','t'],
-  ['Pago verificado el',p=>fecha(p.t.aceptado),'f'],['Verificado por',p=>p.t.aceptado?nomU((p.por||{}).aceptado):'','t'],
-  ['Tipo de entrega',p=>TIPOS[p.tipo].l,'t'],['Guía Servientrega',p=>p.guia||'','t'],['Enviado / retirado el',p=>fecha(p.t.enviado||p.t.retirado),'f'],
+  ['Guía Servientrega',p=>p.guia||'','t'],['Enviado / retirado el',p=>fecha(p.t.enviado||p.t.retirado),'f'],
   ['Cancelado el',p=>fecha(p.t.cancelado),'f'],['Motivo de cancelación',p=>p.motivo||'','t'],['Ingresado por',p=>p.origen==='web'?'Tienda web':nomU(p.creadoPor),'t'],['Observaciones',p=>p.obs||'','t']];
-function hoja(filas,anchos,fmts,filtroHasta){
+const ANCHO={'Nombres':24,'Apellidos':24,'Correo':28,'Cedula o RUC':16,'Teléfono':13,'Fecha':12,'Libro':14,'Cantidad':10,'Valor de envío (si corresponde)':14,'Total':11,'Forma de págo':16,'N° transferencia':16};
+const BORDE={style:'thin',color:{rgb:'000000'}},CAJA={top:BORDE,bottom:BORDE,left:BORDE,right:BORDE};
+function hoja(filas,anchos,fmts,filtroHasta,nBase){
   const ws=XLSX.utils.aoa_to_sheet(filas,{cellDates:true});
   ws['!cols']=anchos.map(w=>({wch:w}));
-  if(fmts){const R=XLSX.utils.decode_range(ws['!ref']);for(let r=1;r<=R.e.r;r++)fmts.forEach((f,c)=>{const cell=ws[XLSX.utils.encode_cell({r,c})];if(!cell)return;
-    if(f==='m'&&cell.t==='n')cell.z='"$"#,##0.00';else if(f==='f'&&cell.t==='d')cell.z='dd/mm/yyyy';else if(f==='t'){cell.t='s';cell.v=String(cell.v??'')}});
-    ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filtroHasta||R.e.r,c:R.e.c}})}}
+  const R=XLSX.utils.decode_range(ws['!ref']);
+  for(let r=0;r<=R.e.r;r++)for(let c=0;c<=R.e.c;c++){const ref=XLSX.utils.encode_cell({r,c});let cell=ws[ref];
+    const enTabla=r<=filtroHasta||r===R.e.r;if(!cell){if(!enTabla||!filas[r]||!filas[r].length)continue;cell=ws[ref]={t:'s',v:''}}
+    const f=fmts[c];
+    if(r>0){if(f==='m'&&cell.t==='n')cell.z='"$"#,##0.00';else if(f==='f'&&cell.t==='d')cell.z='dd/mm/yyyy';else if(f==='t'&&cell.t!=='s'){cell.t='s';cell.v=String(cell.v??'')}}
+    const cab=r===0,tot=r===R.e.r;
+    cell.s={font:{name:'Calibri',sz:11,bold:cab||tot,color:cab&&c>=nBase?{rgb:'444444'}:undefined},border:CAJA,
+      alignment:cab?{horizontal:'center',vertical:'bottom',wrapText:true}:{vertical:'center',horizontal:f==='m'||f==='n'?'right':'left'},
+      fill:cab&&c>=nBase?{patternType:'solid',fgColor:{rgb:'EDEDED'}}:tot?{patternType:'solid',fgColor:{rgb:'FFF2CC'}}:undefined};
+    if(cell.t==='s'&&/@/.test(cell.v)&&!cab&&c===2)cell.s.font.color={rgb:'1F4E79'};
+  }
+  ws['!rows']=[{hpt:30}];
+  ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filtroHasta,c:R.e.c}})};
   return ws;
 }
 function exportarExcel(d,h,conCanc){
@@ -453,8 +466,8 @@ function exportarExcel(d,h,conCanc){
   if(!T.length){toast('No hay pedidos en esas fechas');return}
   const V=T.filter(p=>p.estado!=='cancelado'),C=T.filter(p=>p.estado==='cancelado'),sm=(L,f)=>L.reduce((a,p)=>a+(+f(p)||0),0);
   const det=[COLS.map(c=>c[0]),...T.map(p=>COLS.map(c=>{const v=c[1](p);return v===null?'':v}))];
-  det.push([]);det.push(COLS.map((c,i)=>i===0?'TOTAL (sin cancelados)':c[0]==='Cantidad'?sm(V,p=>p.cant):c[0]==='Subtotal libros'?sm(V,p=>p.cant*p.precio):c[0]==='Envío'?sm(V,p=>p.envio):c[0]==='Total cobrado'?sm(V,p=>p.total):''));
-  const ws1=hoja(det,COLS.map(c=>c[2]==='f'?12:c[2]==='m'?13:c[2]==='n'?9:Math.min(34,Math.max(12,c[0].length+2))),COLS.map(c=>c[2]),T.length);
+  det.push([]);det.push(COLS.map((c,i)=>i===0?'TOTAL (sin cancelados)':c[0]==='Cantidad'?sm(V,p=>p.cant):c[0]==='Subtotal libros'?sm(V,p=>p.cant*p.precio):c[0]==='Valor de envío (si corresponde)'?sm(V,p=>p.envio):c[0]==='Total'?sm(V,p=>p.total):''));
+  const ws1=hoja(det,COLS.map(c=>ANCHO[c[0]]||(c[2]==='f'?12:c[2]==='m'?13:c[2]==='n'?9:Math.min(34,Math.max(12,c[0].length+2)))),COLS.map(c=>c[2]),T.length,12);
   const per=`${d?d.split('-').reverse().join('/'):'inicio'} al ${h?h.split('-').reverse().join('/'):'hoy'}`;
   const grupo=(titulo,key,nom)=>{const g={};V.forEach(p=>{const k=key(p);g[k]=g[k]||[0,0,0,0];g[k][0]++;g[k][1]+=+p.cant;g[k][2]+=+p.envio;g[k][3]+=+p.total});
     return[[titulo,'Pedidos','Libros','Envíos','Total cobrado'],...Object.keys(g).sort().map(k=>[nom?nom(k):k,...g[k]]),[]]};
@@ -483,7 +496,7 @@ function vExport(){
   <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="xC" ${xCanc?'checked':''} style="width:20px;min-height:20px;accent-color:var(--amber)"> Incluir cancelados (marcados, no suman)</label></div>
   <div class="kpis">${[['Pedidos',V.length,C?C+' cancelado(s)':''],['Libros',sm(p=>p.cant),''],['Envíos',usd(sm(p=>p.envio)),''],['Total cobrado',usd(sm(p=>p.total)),'']].map(([a,b,c])=>`<div class="kpi"><span>${a}</span><b class="num">${b}</b>${c?`<small>${c}</small>`:''}</div>`).join('')}</div>
   <div><button class="btn pri" data-a="xlsx" type="button" ${T.length?'':'disabled'}>${I.descarga}Descargar Excel</button></div>
-  <p class="mut" style="font-size:13.5px">El archivo trae dos hojas: <b>Ventas</b> (un pedido por fila, con cédula/RUC, correo, comprobante, valores y fechas) y <b>Resumen</b> (totales por origen, entrega, forma de pago y día).</p></section>`;
+  <p class="mut" style="font-size:13.5px">El archivo trae dos hojas: <b>Ventas</b> (formato de la Editorial: nombres, apellidos, correo, cédula o RUC, teléfono, fecha, libro, cantidad, envío, total, forma de pago y N° de transferencia; a la derecha, datos de control) y <b>Resumen</b> (totales por origen, entrega, forma de pago y día).</p></section>`;
 }
 
 /* ---------- ACCESOS (solo administrador) ---------- */

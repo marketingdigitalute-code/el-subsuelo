@@ -62,6 +62,7 @@ begin
     'cod', v_cod, 'tipo', v_tipo, 'estado', 'ingresado', 'origen', p_datos->>'origen',
     'nombre', trim(p_datos->>'nombre'), 'tel', trim(p_datos->>'tel'), 'cant', v_cant,
     'cedula', regexp_replace(p_datos->>'cedula','\D','','g'), 'email', lower(trim(p_datos->>'email')),
+    'nombres', trim(coalesce(p_datos->>'nombres','')), 'apellidos', trim(coalesce(p_datos->>'apellidos','')),
     'precio', v_precio, 'envio', v_env, 'total', v_cant * v_precio + v_env,
     'metodo', p_datos->>'metodo', 'comp', coalesce(p_datos->>'comp',''), 'foto', p_datos->'foto',
     'obs', coalesce(p_datos->>'obs',''), 'dest', coalesce(p_datos->'dest','{}'::jsonb),
@@ -96,7 +97,7 @@ begin
     if not lib and not (est = 'ingresado' and d->>'creadoPor' = uid::text) then raise exception 'Solo la librería o el administrador corrigen este pedido.'; end if;
     if est in ('enviado','retirado','cancelado') then raise exception 'Un pedido enviado, retirado o cancelado ya no se corrige.'; end if;
     d := d || coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(p_datos) e
-                        where e.key in ('nombre','tel','cant','metodo','comp','obs','dest','foto','cedula','email')), '{}'::jsonb);
+                        where e.key in ('nombre','tel','cant','metodo','comp','obs','dest','foto','cedula','email','nombres','apellidos')), '{}'::jsonb);
     v_cant := (d->>'cant')::int;
     if v_cant is null or v_cant < 1 then raise exception 'La cantidad de libros debe ser mayor a cero.'; end if;
     if coalesce(trim(d->>'nombre'),'') = '' or coalesce(trim(d->>'tel'),'') = '' then raise exception 'Faltan el nombre o el teléfono del comprador.'; end if;
@@ -162,6 +163,7 @@ begin
     'cod', v_cod, 'tipo', v_tipo, 'estado', 'ingresado', 'origen', 'web', 'pagoVerificado', false, 'wcId', v_wc,
     'nombre', coalesce(nullif(trim(p_datos->>'nombre'),''),'(sin nombre)'), 'tel', coalesce(nullif(trim(p_datos->>'tel'),''),'(sin teléfono)'),
     'email', coalesce(p_datos->>'email',''), 'cant', v_cant,
+    'nombres', coalesce(p_datos->>'nombres',''), 'apellidos', coalesce(p_datos->>'apellidos',''), 'cedula', coalesce(p_datos->>'cedula',''),
     'precio', coalesce((p_datos->>'precio')::numeric, 0), 'envio', v_envio, 'total', v_total,
     'metodo', coalesce(nullif(p_datos->>'metodo',''),'Transferencia'), 'comp', coalesce(p_datos->>'comp',''), 'foto', p_datos->'foto', 'fotoUrl', coalesce(p_datos->>'fotoUrl',''),
     'obs', coalesce(p_datos->>'obs',''), 'dest', coalesce(p_datos->'dest','{}'::jsonb), 'revisar', coalesce((p_datos->>'revisar')::boolean,true),

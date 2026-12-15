@@ -28,6 +28,7 @@ begin
     'cod', v_cod, 'tipo', v_tipo, 'estado', 'ingresado', 'origen', p_datos->>'origen',
     'nombre', trim(p_datos->>'nombre'), 'tel', trim(p_datos->>'tel'), 'cant', v_cant,
     'cedula', regexp_replace(p_datos->>'cedula','\D','','g'), 'email', lower(trim(p_datos->>'email')),
+    'nombres', trim(coalesce(p_datos->>'nombres','')), 'apellidos', trim(coalesce(p_datos->>'apellidos','')),
     'precio', v_precio, 'envio', v_env, 'total', v_cant * v_precio + v_env,
     'metodo', p_datos->>'metodo', 'comp', coalesce(p_datos->>'comp',''), 'foto', p_datos->'foto',
     'obs', coalesce(p_datos->>'obs',''), 'dest', coalesce(p_datos->'dest','{}'::jsonb),
@@ -61,7 +62,7 @@ begin
     if not lib and not (est = 'ingresado' and d->>'creadoPor' = uid::text) then raise exception 'Solo la librería o el administrador corrigen este pedido.'; end if;
     if est in ('enviado','retirado','cancelado') then raise exception 'Un pedido enviado, retirado o cancelado ya no se corrige.'; end if;
     d := d || coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(p_datos) e
-                        where e.key in ('nombre','tel','cant','metodo','comp','obs','dest','foto','cedula','email')), '{}'::jsonb);
+                        where e.key in ('nombre','tel','cant','metodo','comp','obs','dest','foto','cedula','email','nombres','apellidos')), '{}'::jsonb);
     v_cant := (d->>'cant')::int;
     if v_cant is null or v_cant < 1 then raise exception 'La cantidad de libros debe ser mayor a cero.'; end if;
     if coalesce(trim(d->>'nombre'),'') = '' or coalesce(trim(d->>'tel'),'') = '' then raise exception 'Faltan el nombre o el teléfono del comprador.'; end if;
@@ -101,5 +102,33 @@ begin
     d := jsonb_set(d, array['por', nuevo], to_jsonb(uid));
   end if;
   update pedidos set datos = d, act = now() where cod = p_cod;
+  return d;
+end $$;
+
+create or replace function public.crear_pedido_web(p_datos jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_wc text := p_datos->>'wcId'; v_tipo text := coalesce(p_datos->>'tipo','quito'); v_cant int; v_envio numeric; v_total numeric;
+  v_cod text; v_ahora text := ahora_iso(); d jsonb; ex jsonb;
+begin
+  if coalesce(v_wc,'') = '' then raise exception 'Falta el número de pedido web.'; end if;
+  select datos into ex from pedidos where datos->>'wcId' = v_wc;
+  if ex is not null then return ex; end if;
+  if v_tipo not in ('retiro','quito','provincia') then v_tipo := 'quito'; end if;
+  v_cant := greatest(coalesce((p_datos->>'cant')::int,1),1);
+  v_envio := coalesce((p_datos->>'envio')::numeric,0);
+  v_total := coalesce((p_datos->>'total')::numeric, 0);
+  v_cod := case v_tipo when 'retiro' then 'RET' when 'quito' then 'UIO' else 'PRV' end
+           || '-' || to_char(now() at time zone 'America/Guayaquil', 'DDMM') || '-' || lpad(nextval('pedidos_seq')::text, 3, '0');
+  d := jsonb_build_object(
+    'cod', v_cod, 'tipo', v_tipo, 'estado', 'ingresado', 'origen', 'web', 'pagoVerificado', false, 'wcId', v_wc,
+    'nombre', coalesce(nullif(trim(p_datos->>'nombre'),''),'(sin nombre)'), 'tel', coalesce(nullif(trim(p_datos->>'tel'),''),'(sin teléfono)'),
+    'email', coalesce(p_datos->>'email',''), 'cant', v_cant,
+    'nombres', coalesce(p_datos->>'nombres',''), 'apellidos', coalesce(p_datos->>'apellidos',''), 'cedula', coalesce(p_datos->>'cedula',''),
+    'precio', coalesce((p_datos->>'precio')::numeric, 0), 'envio', v_envio, 'total', v_total,
+    'metodo', coalesce(nullif(p_datos->>'metodo',''),'Transferencia'), 'comp', coalesce(p_datos->>'comp',''), 'foto', p_datos->'foto', 'fotoUrl', coalesce(p_datos->>'fotoUrl',''),
+    'obs', coalesce(p_datos->>'obs',''), 'dest', coalesce(p_datos->'dest','{}'::jsonb), 'revisar', coalesce((p_datos->>'revisar')::boolean,true),
+    'guia', '', 'alertas', '[]'::jsonb, 't', jsonb_build_object('ingresado', v_ahora), 'por', '{}'::jsonb);
+  insert into pedidos (cod, datos) values (v_cod, d);
   return d;
 end $$;

@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
 
   const { error } = await sb.rpc("crear_pedido_web", {
     p_datos: {
-      wcId: String(o.id), tipo, nombre, tel: b.phone || "", email: b.email || "", cant,
+      wcId: String(o.id), tipo, nombre, nombres: (b.first_name || "").trim(), apellidos: (b.last_name || "").trim(), cedula, tel: b.phone || "", email: b.email || "", cant,
       precio: cant ? Math.round((libros / cant) * 100) / 100 : 0, envio, total: Math.round((libros + envio) * 100) / 100,
       metodo: o.payment_method_title || "Transferencia", comp: meta(o, "comprobante_num", "wc_other/cronica/comprobante_num", "comprobante_numero"),
       foto, fotoUrl: url, obs: avisoEnvio + (o.customer_note || ""), dest, revisar: true,
